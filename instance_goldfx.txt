@@ -1,0 +1,10 @@
+# Harvey 2 — kopieert GOLD FX TRADER op het tweede demo-account (€5.000, 1:100). Start met START_HARVEY2.bat
+group=GOLD FX TRADER
+parser=goldfx
+lots=0.02
+magic=202612
+label=[Harvey 2]
+# Pad naar de TWEEDE MetaTrader 5 (waarin het €5.000-account ingelogd is):
+mt5_path=C:\MT5_Harvey2\terminal64.exe
+# Accountnummer van het nieuwe demo-account (geen wachtwoord!). Harvey 2 weigert elk ander account.
+login=

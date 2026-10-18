@@ -1,0 +1,6 @@
+# Pushmeldingen van Harvey via je eigen Telegram-bot.
+# 1) In Telegram: open @BotFather -> /newbot -> kies een naam -> je krijgt een token (of gebruik de token van je oude Harvey-bot).
+# 2) Plak die token hieronder achter bot_token=
+# 3) Stuur /start naar je bot in Telegram. chat_id vult Harvey daarna zelf in.
+bot_token=
+chat_id=

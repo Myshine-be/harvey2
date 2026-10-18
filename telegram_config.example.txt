@@ -1,0 +1,4 @@
+# Vul hier je eigen Telegram-API-gegevens in (van my.telegram.org > API development tools).
+# Dit bestand blijft op je laptop. Stuur deze gegevens nooit door, ook niet naar Claude.
+api_id=
+api_hash=

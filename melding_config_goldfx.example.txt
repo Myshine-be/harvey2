@@ -1,0 +1,6 @@
+# Pushmeldingen + commando's van HARVEY 2 via een EIGEN Telegram-bot (niet dezelfde als Harvey 1!).
+# 1) In Telegram: open @BotFather -> /newbot -> kies een naam (bv. Harvey2) -> je krijgt een token.
+# 2) Plak die token hieronder achter bot_token=
+# 3) Stuur /start naar je nieuwe bot. chat_id vult Harvey 2 daarna zelf in.
+bot_token=
+chat_id=

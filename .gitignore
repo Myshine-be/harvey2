@@ -1,0 +1,29 @@
+# --- Geheimen: NOOIT committen ---
+telegram_config.txt
+melding_config.txt
+melding_config_*.txt
+*.session
+*.session-journal
+.env
+# --- Lokale toestand, logboeken en data (horen bij één computer) ---
+copier_state*.json
+harvey_pauze*.flag
+kopieerbot*.log
+harvey.log
+state.json
+telegram/
+data/
+data_extra/
+data_m5/
+data_synth/
+reports/
+reports_synth/
+*.csv
+*.csv.gz
+# --- Rommel ---
+__pycache__/
+*.pyc
+*.bak
+*.bak[0-9]
+*.tmp
+!*.example.txt

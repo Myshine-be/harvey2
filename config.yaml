@@ -1,0 +1,49 @@
+# Harvey 2.0 — configuratie
+# Account: €3.000, hefboom 1:10, MT5 demo
+
+account:
+  currency: EUR
+  initial_equity: 3000
+  leverage: 10
+  allow_live: false        # live.py weigert een echt account zolang dit false is
+
+risk:
+  risk_per_trade: 0.005    # 0,5% van equity per trade (= ~€15 bij €3k)
+  max_total_risk: 0.03     # max 3% totaal open risico (op basis van huidige stops)
+  min_lot_risk_tolerance: 1.5  # min-lot mag max 1,5x het doelrisico zijn, anders trade overslaan
+  max_per_currency: 2      # max netto blootstelling per valuta (vermijdt 3x "short USD")
+  max_margin_use: 0.5      # max 50% van equity als margin
+  daily_loss_stop: 0.02    # -2% op een dag: geen nieuwe trades meer die dag
+  max_drawdown_halt: 0.15  # -15% vanaf top: alles stopt, handmatige reset nodig
+
+strategy:
+  timeframe: H4
+  donchian: 55             # breakout boven hoogste high van 55 bars
+  ema: 200                 # alleen long boven EMA200, short eronder
+  atr: 20
+  atr_mult: 3.0            # initiële stop en chandelier trailing stop
+
+# naam: broker-symbool (pas aan als je broker een suffix gebruikt, bv. EURUSD.r)
+symbols:
+  EURUSD: {broker: EURUSD, base: EUR, quote: USD}
+  GBPUSD: {broker: GBPUSD, base: GBP, quote: USD}
+  USDJPY: {broker: USDJPY, base: USD, quote: JPY}
+  AUDUSD: {broker: AUDUSD, base: AUD, quote: USD}
+  XAUUSD: {broker: XAUUSD, base: XAU, quote: USD}
+  XAGUSD: {broker: XAGUSD, base: XAG, quote: USD}
+
+costs:
+  commission_per_lot: 7.0  # EUR round-trip per lot (check je broker; 0 bij spread-only account)
+
+walkforward:
+  is_months: 24
+  oos_months: 6
+  grid:
+    donchian: [40, 55, 80]
+    atr_mult: [2.5, 3.0, 3.5]
+
+live:
+  magic: 202610
+  poll_seconds: 30
+  state_file: state.json
+  log_file: harvey.log
