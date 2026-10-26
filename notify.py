@@ -49,7 +49,7 @@ def _write_chat_id(chat_id, path=None):
 
 
 class Notifier:
-    def __init__(self, token=None, chat_id=None, opener=None, cfg_path=None):
+    def __init__(self, token=None, chat_id=None, opener=None, cfg_path=None, listen=True):
         self.cfg_path = cfg_path or CFG
         cfg = _read(self.cfg_path)
         self.token = token if token is not None else cfg.get("bot_token", "")
@@ -62,7 +62,8 @@ class Notifier:
             log.info(f"Geen bot_token in {os.path.basename(self.cfg_path)}: meldingen staan uit.")
             return
         threading.Thread(target=self._worker, daemon=True).start()
-        threading.Thread(target=self._listen, daemon=True).start()
+        if listen:  # 26-10-2026: twee Harvey's op één bot -> maar één mag /commando's ophalen
+            threading.Thread(target=self._listen, daemon=True).start()
 
     def _api(self, method, **params):
         url = f"https://api.telegram.org/bot{self.token}/{method}"

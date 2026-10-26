@@ -16,9 +16,9 @@ try: C.Copier(m).connect(); ok("Harvey 1 weigert verkeerd account", False)
 except SystemExit as e: ok(f"Harvey 1 weigert verkeerd account ({e})", "verwacht 113887651" in str(e))
 ok("Harvey 1 verbindt met zijn eigen MT5-pad", m.INIT_PATH[0].endswith("MetaTrader 5\\terminal64.exe"))
 # Harvey 2
-shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "instance_goldfx.txt"), T)
-txt = open(os.path.join(T, "instance_goldfx.txt")).read().replace("login=\n", "login=5000\n")
-open(os.path.join(T, "instance_goldfx.txt"), "w").write(txt)
+# eigen account-variant (tweede MT5) — test van het mechanisme, los van wat er in instance_goldfx.txt staat
+open(os.path.join(T, "instance_goldfx.txt"), "w").write("group=GOLD FX TRADER\nparser=goldfx\nlots=0.02\nmagic=202612\n"
+    "label=[Harvey 2]\nmt5_path=C:\\MT5_Harvey2\\terminal64.exe\nlogin=5000\n")
 C.configure("goldfx")
 ok("Harvey 2: GOLD FX TRADER, 0,02 lot, magic 202612", (C.GROUP, C.LOTS_PER_PART, C.MAGIC) == ("GOLD FX TRADER", 0.02, 202612))
 ok("Harvey 2: eigen bestanden", C.STATE.endswith("copier_state_goldfx.json") and C.LOG_JSONL.endswith("live_log_goldfx.jsonl")

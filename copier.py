@@ -48,12 +48,13 @@ LABEL = ""                 # voorvoegsel in meldingen, bv. "[Harvey 2] "
 LOGFILE = os.path.join(HERE, "kopieerbot.log")
 SESSION = os.path.join(HERE, "harvey_telegram")
 MELDING_CFG = os.path.join(HERE, "melding_config.txt")
+COMMANDS = True            # luistert deze Harvey naar /commando's? (maar één Harvey per bot mag luisteren)
 
 
 def configure(name):
     """Laadt instance_<name>.txt (sleutel=waarde) en zet de instellingen van deze Harvey."""
     global INSTANCE, GROUP, LOTS_PER_PART, MAGIC, LOG_JSONL, STATE, PAUSE_FLAG, MT5_PATH, EXPECT_LOGIN, LABEL
-    global LOGFILE, SESSION, MELDING_CFG, parse
+    global LOGFILE, SESSION, MELDING_CFG, COMMANDS, parse
     cfg = {}
     path = os.path.join(HERE, f"instance_{name}.txt")
     if os.path.exists(path):
@@ -82,7 +83,9 @@ def configure(name):
     PAUSE_FLAG = os.path.join(HERE, f"harvey_pauze_{name}.flag")
     LOGFILE = os.path.join(HERE, f"kopieerbot_{name}.log")
     SESSION = os.path.join(HERE, f"harvey_{name}")
-    MELDING_CFG = os.path.join(HERE, f"melding_config_{name}.txt")
+    # 26-10-2026: "melding=melding_config.txt" = dezelfde bot als Harvey 1 gebruiken; dan "commandos=uit"
+    MELDING_CFG = os.path.join(HERE, cfg.get("melding") or f"melding_config_{name}.txt")
+    COMMANDS = cfg.get("commandos", "aan").lower() != "uit"
     if cfg.get("parser") == "goldfx":
         from audit_goldfx import parse as p_goldfx
         parse = p_goldfx
@@ -209,8 +212,8 @@ class Copier:
     def on_new(self, msg):
         jlog("nieuw", id=msg["id"], date=msg["date"], text=msg.get("text", ""))
         call = parse(msg)
-        if call is None:
-            return self._vip_watch(msg)
+        if call is None:  # VIP-meekijken alleen voor SMC ANALYSIS GOLD (Harvey 1)
+            return self._vip_watch(msg) if INSTANCE in (None, "harvey1") else None
         if msg["id"] in self.calls:
             return "al gekopieerd"
         for k, v in self.calls.items():  # zelfde call opnieuw gepost/doorgestuurd binnen 3 uur
@@ -516,6 +519,38 @@ def msg_dict(m):
                 if getattr(m, "fwd_from", None) and getattr(m.fwd_from, "date", None) else None)
 
 
+def beheer_ronde(cp, mt5, notify, state={"last_err": 0, "down": False}):
+    """Eén beheerronde. 26-10-2026: MT5 weg -> NIET meer stilletjes stoppen (SystemExit uit connect() doodde
+    de beheertaak op 23-10), maar elke ronde opnieuw proberen, met een melding bij uitval en bij herstel."""
+    try:
+        if mt5.account_info() is None:
+            if not state["down"]:
+                log.warning("MT5-verbinding weg, opnieuw verbinden...")
+            mt5.shutdown()
+            cp.connect()
+        if state["down"]:
+            log.info("MT5 weer verbonden.")
+            notify("✅ MT5 weer verbonden — Harvey kopieert en beheert weer.")
+            state["down"] = False
+        cp.tick()
+        while not notify.commands.empty():  # /commando's van Mo (hier verwerkt: MT5 maar vanuit één draad)
+            cmd = notify.commands.get()
+            log.info(f"Telegram-commando: {cmd}")
+            notify(cp.handle_command(cmd))
+    except (Exception, SystemExit) as e:
+        mt5_weg = isinstance(e, SystemExit) or mt5.account_info() is None
+        if mt5_weg and not state["down"]:
+            state["down"] = True
+            log.warning(f"MT5 niet bereikbaar ({e}); Harvey blijft opnieuw proberen.")
+            notify(f"❗ MT5 niet bereikbaar ({e}).\nHarvey blijft het elke paar seconden opnieuw proberen. "
+                   "Staat MT5 nog open op de laptop?")
+        elif not mt5_weg:
+            log.exception("fout in beheer")
+            if time.time() - state["last_err"] > 600:
+                state["last_err"] = time.time()
+                notify(f"❗ Harvey: fout in beheer ({type(e).__name__}). Kijk even naar de laptop.")
+
+
 async def run():
     import MetaTrader5 as mt5
     from telethon import TelegramClient, events
@@ -526,7 +561,7 @@ async def run():
                         handlers=[logging.FileHandler(LOGFILE, encoding="utf-8"),
                                   logging.StreamHandler(sys.stdout)])
     from notify import Notifier
-    base_notify = Notifier(cfg_path=MELDING_CFG)
+    base_notify = Notifier(cfg_path=MELDING_CFG, listen=COMMANDS)
 
     def notify(text):
         base_notify(LABEL + text)
@@ -567,21 +602,7 @@ async def run():
 
     async def beheer():
         while True:
-            try:
-                if mt5.account_info() is None:
-                    log.warning("MT5-verbinding weg, opnieuw verbinden...")
-                    mt5.shutdown()
-                    cp.connect()
-                cp.tick()
-                while not notify.commands.empty():  # /commando's van Mo (hier verwerkt: MT5 maar vanuit één draad)
-                    cmd = notify.commands.get()
-                    log.info(f"Telegram-commando: {cmd}")
-                    notify(cp.handle_command(cmd))
-            except Exception as e:
-                log.exception("fout in beheer")
-                if time.time() - getattr(beheer, "last_err", 0) > 600:
-                    beheer.last_err = time.time()
-                    notify(f"❗ Harvey: fout in beheer ({type(e).__name__}). Kijk even naar de laptop.")
+            beheer_ronde(cp, mt5, notify)
             await asyncio.sleep(3)
 
     asyncio.get_running_loop().create_task(beheer())
