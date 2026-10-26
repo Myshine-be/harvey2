@@ -51,6 +51,16 @@ MELDING_CFG = os.path.join(HERE, "melding_config.txt")
 COMMANDS = True            # luistert deze Harvey naar /commando's? (maar één Harvey per bot mag luisteren)
 
 
+def _read_kv(path):
+    cfg = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if "=" in line and not line.strip().startswith("#"):
+                k, v = line.split("=", 1)
+                cfg[k.strip()] = v.strip()
+    return cfg
+
+
 def configure(name):
     """Laadt instance_<name>.txt (sleutel=waarde) en zet de instellingen van deze Harvey."""
     global INSTANCE, GROUP, LOTS_PER_PART, MAGIC, LOG_JSONL, STATE, PAUSE_FLAG, MT5_PATH, EXPECT_LOGIN, LABEL
@@ -58,11 +68,7 @@ def configure(name):
     cfg = {}
     path = os.path.join(HERE, f"instance_{name}.txt")
     if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                if "=" in line and not line.strip().startswith("#"):
-                    k, v = line.split("=", 1)
-                    cfg[k.strip()] = v.strip()
+        cfg = _read_kv(path)
     elif name != "harvey1":
         raise SystemExit(f"{os.path.basename(path)} niet gevonden.")
     INSTANCE = name
@@ -184,19 +190,20 @@ class Copier:
     def _open_calls(self):
         return [k for k, v in self.calls.items() if not v.get("closed")]
 
-    def _harvey_pnl_today(self):
+    def _harvey_pnl_today(self, magic=None):
         """Winst/verlies van ENKEL Harvey's eigen trades vandaag (gesloten + nog open), in EUR.
         Andere trades op hetzelfde account (handmatig, andere bots) tellen niet mee."""
         m = self.mt5
+        mg = magic or MAGIC
         start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
         try:
             deals = m.history_deals_get(start, datetime.now(timezone.utc) + timedelta(hours=1)) or []
         except TypeError:
             deals = []
         closed = sum(getattr(d, "profit", 0) + getattr(d, "swap", 0) + getattr(d, "commission", 0)
-                     for d in deals if getattr(d, "magic", None) == MAGIC)
+                     for d in deals if getattr(d, "magic", None) == mg)
         floating = sum(getattr(p, "profit", 0) for p in (m.positions_get(symbol=SYMBOL) or [])
-                       if getattr(p, "magic", None) == MAGIC)
+                       if getattr(p, "magic", None) == mg)
         return closed + floating
 
     def _daily_ok(self):
@@ -426,6 +433,38 @@ class Copier:
         t = mean / sd * n ** 0.5 if sd else 0.0
         return ev, done, n, mean, t
 
+    def _andere_groepen(self):
+        """26-10-2026: Harvey 1 beantwoordt de commando's; hij toont ook de cijfers van de andere groepen
+        die op dit account meedraaien (instance_<naam>.txt met commandos=uit), uit hun eigen bestanden."""
+        if INSTANCE not in (None, "harvey1"):
+            return []
+        out = []
+        for fn in sorted(os.listdir(HERE)):
+            if not (fn.startswith("instance_") and fn.endswith(".txt")) or fn == "instance_harvey1.txt":
+                continue
+            name = fn[len("instance_"):-4]
+            cfg = _read_kv(os.path.join(HERE, fn))
+            if cfg.get("commandos", "aan").lower() != "uit" or not cfg.get("magic", "").isdigit():
+                continue  # eigen bot/account: die Harvey antwoordt zelf
+            calls, ev = {}, []
+            try:
+                with open(os.path.join(HERE, f"copier_state_{name}.json")) as f:
+                    calls = json.load(f)
+            except (OSError, ValueError):
+                pass
+            try:
+                with open(os.path.join(HERE, "telegram", f"live_log_{name}.jsonl"), encoding="utf-8") as f:
+                    ev = [json.loads(l) for l in f if l.strip()]
+            except (OSError, ValueError):
+                pass
+            done = [e for e in ev if e.get("event") == "afgesloten"]
+            out.append(dict(naam=cfg.get("group", name), magic=int(cfg["magic"]),
+                            paused=os.path.exists(os.path.join(HERE, f"harvey_pauze_{name}.flag")),
+                            open=sum(1 for c in calls.values() if not c.get("closed") and not c.get("skipped")),
+                            vandaag=[e for e in ev if self._today(e)], done=done,
+                            R=[e["R"] for e in done]))
+        return out
+
     def handle_command(self, text):
         cmd = text.strip().lower().split()
         word, arg = (cmd[0].split("@")[0] if cmd else ""), (cmd[1] if len(cmd) > 1 else "")
@@ -450,6 +489,15 @@ class Copier:
                 lines += ["", f"Sinds start: {n} calls, {self._eur(sum(e['eur'] for e in done))}, "
                               f"gem {mean:+.2f}R, winst-calls {sum(e['R'] > 0 for e in done) / n * 100:.0f}%",
                           f"Oordeel na 100 calls: nu {n}/100"]
+            for g in self._andere_groepen():
+                k = len(g["R"])
+                lines += ["", f"— {g['naam']} {'⏸ PAUZE' if g['paused'] else '▶️'} —",
+                          f"Vandaag: {self._eur(self._harvey_pnl_today(g['magic']))}, "
+                          f"calls uitgevoerd {sum(e['event'] == 'uitgevoerd' for e in g['vandaag'])}, "
+                          f"open {g['open']}"]
+                if k:
+                    lines.append(f"Sinds start: {k} calls, {self._eur(sum(e['eur'] for e in g['done']))}, "
+                                 f"gem {sum(g['R']) / k:+.2f}R, winst-calls {sum(r > 0 for r in g['R']) / k * 100:.0f}%")
             return "\n".join(lines)
         if word == "/open":
             open_l = self._open_lines(detail=True)
@@ -466,8 +514,19 @@ class Copier:
             return "\n".join(lines)
         if word == "/score":
             ev, done, n, mean, t = self._score()
+            extra = ""
+            for g in self._andere_groepen():
+                k = len(g["R"])
+                if k:
+                    gm = sum(g["R"]) / k
+                    gsd = (sum((x - gm) ** 2 for x in g["R"]) / (k - 1)) ** 0.5 if k > 1 else 0.0
+                    extra += (f"\n\n🏆 {g['naam']}: {k}/100 calls, {self._eur(sum(e['eur'] for e in g['done']))}, "
+                              f"gem {gm:+.3f}R (t={gm / gsd * k ** 0.5 if gsd else 0.0:.2f}), "
+                              f"winst-calls {sum(r > 0 for r in g['R']) / k * 100:.0f}%")
+                else:
+                    extra += f"\n\n🏆 {g['naam']}: nog geen afgesloten calls."
             if not n:
-                return "🏆 Nog geen afgesloten calls."
+                return "🏆 Nog geen afgesloten calls." + extra
             verdict = ("nog te vroeg" if n < 100 else
                        "WINSTGEVEND gebleken" if mean > 0 and t >= 2 else "NIET winstgevend gebleken")
             return (f"🏆 Scorebord {GROUP} (demo, {LOTS_PER_PART:g} lot per deel)\n"
@@ -476,7 +535,7 @@ class Copier:
                     f"Winst-calls: {sum(e['R'] > 0 for e in done) / n * 100:.0f}% | "
                     f"beste {self._eur(max(e['eur'] for e in done))}, slechtste {self._eur(min(e['eur'] for e in done))}\n"
                     f"Gewiste calls door de groep: {len({i for e in ev if e['event'] == 'gewist' for i in e['ids']} & {e['id'] for e in ev if e['event'] == 'uitgevoerd'})}\n"
-                    f"Oordeel: {verdict}")
+                    f"Oordeel: {verdict}" + extra)
         if word == "/pauze":
             open(PAUSE_FLAG, "w").close()
             self.paused = True
