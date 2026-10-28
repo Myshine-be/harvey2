@@ -13,6 +13,7 @@ Veiligheid: weigert een echt account (alleen demo), max MAX_OPEN_CALLS calls teg
     python copier.py            (of dubbelklik START_KOPIEERBOT.bat)
 """
 import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -65,6 +66,7 @@ def configure(name):
     """Laadt instance_<name>.txt (sleutel=waarde) en zet de instellingen van deze Harvey."""
     global INSTANCE, GROUP, LOTS_PER_PART, MAGIC, LOG_JSONL, STATE, PAUSE_FLAG, MT5_PATH, EXPECT_LOGIN, LABEL
     global LOGFILE, SESSION, MELDING_CFG, COMMANDS, parse
+    _use(_DEFAULTS)  # 28-10-2026: elke instantie start van de standaard (Harvey 1), niet van de vorige
     cfg = {}
     path = os.path.join(HERE, f"instance_{name}.txt")
     if os.path.exists(path):
@@ -93,11 +95,78 @@ def configure(name):
     MELDING_CFG = os.path.join(HERE, cfg.get("melding") or f"melding_config_{name}.txt")
     COMMANDS = cfg.get("commandos", "aan").lower() != "uit"
     if cfg.get("parser") == "goldfx":
-        from audit_goldfx import parse as p_goldfx
-        parse = p_goldfx
+        parse = parse_goldfx_live
     return cfg
 
+
+# 28-10-2026: meerdere groepen in ÉÉN proces (één Telegram-login). Twee processen met een gekopieerde
+# sessie werkte niet: Telegram stuurt de updates van één login maar naar één verbinding -> Harvey 1 was doof.
+# Elke instantie = een "profiel" (de instellingen hierboven); alles draait in één asyncio-draad en wisselt
+# het profiel vóór elke aanroep (profiel()).
+_KEYS = ("INSTANCE", "GROUP", "LOTS_PER_PART", "MAGIC", "LOG_JSONL", "STATE", "PAUSE_FLAG", "MT5_PATH",
+         "EXPECT_LOGIN", "LABEL", "LOGFILE", "SESSION", "MELDING_CFG", "COMMANDS", "parse")
+
+
+def _snap():
+    return {k: globals()[k] for k in _KEYS}
+
+
+def _use(s):
+    globals().update(s)
+
+
+@contextlib.contextmanager
+def profiel(s):
+    oud = _snap()
+    _use(s)
+    try:
+        yield
+    finally:
+        _use(oud)
+
+
+def parse_goldfx_live(msg):
+    """GOLD FX-lezer voor live. 28-10-2026: de groep zet BUY/SELL soms als Telegram-emoji
+    ("GOLD 🔤🔤 ZONE 4024--4027", "GOLD 🔤🔤 NOW 3992_3989") -> geen richting in de tekst.
+    Dan richting afleiden uit de stop-loss (onder instap = BUY) en controleren met TP's en pijlen (🔼/🔽)."""
+    from audit_goldfx import parse as p_audit, RE_SL as G_SL, f as G_F
+    c = p_audit(msg)
+    if c is not None:
+        return c
+    t = unicodedata.normalize("NFKC", msg.get("text") or "")
+    m = RE_GFX_EMOJI.search(t)
+    sl = G_SL.search(t)
+    tps = [G_F(x) for x in RE_GFX_TP.findall(t)]  # "TP¹ 🔽 4020": pijl-emoji tussen nummer en prijs
+    if not m or not sl or not tps:
+        return None
+    entry, stop = G_F(m.group(1)), G_F(sl.group(1))
+    if stop == entry:
+        return None
+    d = 1 if stop < entry else -1
+    if (d == 1 and "🔽" in t) or (d == -1 and "🔼" in t):
+        return None  # pijlen spreken de stop tegen: niet gokken
+    if any(d * (tp - entry) <= 0 for tp in tps):
+        return None
+    return dict(id=msg["id"], dir=d, entry=entry, sl=stop, tps=tps, edited=bool(msg.get("edit_date")))
+
+
+RE_GFX_EMOJI = re.compile(r"(?:GOLD|XAU\s*USD)\w*\s*[^\w\s]*\s*(?:ZONE|NOW)\s*[.:@]?\s*" + NUM
+                          + r"(?:\s*[-_/]+\s*" + NUM + r")?", re.I)
+
+RE_GFX_TP = re.compile(r"\bTP\s*(?:\d(?!\d))?\s*[^\w\s]*\s*[.:\-]?\s*\(?\s*" + NUM, re.I)
+
 log = logging.getLogger("kopieerbot")
+
+
+class _LabelFilter(logging.Filter):
+    """Zet het label van het actieve profiel (bv. "[GOLD FX] ") voor elke regel van Harvey zelf."""
+    def filter(self, record):
+        if LABEL and isinstance(record.msg, str) and not record.msg.startswith(LABEL):
+            record.msg = LABEL + record.msg
+        return True
+
+
+_DEFAULTS = _snap()
 
 # VIP-vorm (doorgestuurd uit hun betaald kanaal): "#GOLD_SELL NOW 4188/4191 ... TP¹ : 4185 ... STOP LOSS : 4198"
 # 13-10-2026: alleen MEEKIJKEN (niet kopiëren). Harvey logt de call + hoe oud de doorgestuurde post is,
@@ -610,58 +679,90 @@ def beheer_ronde(cp, mt5, notify, state={"last_err": 0, "down": False}):
                 notify(f"❗ Harvey: fout in beheer ({type(e).__name__}). Kijk even naar de laptop.")
 
 
+def maak_copiers(mt5, names, Notifier):
+    """Zet per instantie (profiel) een Copier op met eigen bestanden, magic en meldingen.
+    Eén Notifier per bot-config; alleen een profiel met commandos=aan krijgt de /commando's."""
+    import queue
+    profs = []
+    for n in names:
+        configure(n)
+        profs.append(_snap())
+    _use(profs[0])
+    bots, out = {}, []
+    for s in profs:
+        with profiel(s):
+            key = os.path.normcase(os.path.abspath(MELDING_CFG))
+            if key not in bots:
+                bots[key] = Notifier(cfg_path=MELDING_CFG, listen=COMMANDS)
+            nb, lab = bots[key], LABEL
+
+            def notify(text, nb=nb, lab=lab):
+                nb(lab + text)
+            notify.commands = nb.commands if COMMANDS else queue.Queue()
+            cp = Copier(mt5, notify=notify)
+            cp.connect()
+            out.append(dict(s=s, cp=cp, notify=notify, st={"last_err": 0, "down": False}))
+    return out
+
+
 async def run():
     import MetaTrader5 as mt5
     from telethon import TelegramClient, events
     from tg_export import read_cfg
+    from notify import Notifier
 
-    configure(sys.argv[1] if len(sys.argv) > 1 else "harvey1")
+    # "python copier.py" = Harvey 1; "python copier.py harvey1 goldfx" = beide groepen in één proces
+    names = sys.argv[1:] or ["harvey1"]
+    configure(names[0])
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
                         handlers=[logging.FileHandler(LOGFILE, encoding="utf-8"),
                                   logging.StreamHandler(sys.stdout)])
-    from notify import Notifier
-    base_notify = Notifier(cfg_path=MELDING_CFG, listen=COMMANDS)
-
-    def notify(text):
-        base_notify(LABEL + text)
-    notify.commands = base_notify.commands
-    cp = Copier(mt5, notify=notify)
-    cp.connect()
+    log.addFilter(_LabelFilter())
+    items = maak_copiers(mt5, names, Notifier)
     api_id, api_hash = read_cfg()
-    if INSTANCE != "harvey1" and not os.path.exists(SESSION + ".session"):
-        import shutil  # eigen kopie van de Telegram-inlog, zodat beide Harvey's elkaar niet storen
-        shutil.copyfile(os.path.join(HERE, "harvey_telegram.session"), SESSION + ".session")
+    # Eén Telegram-login (die van het eerste profiel). Een ontbrekende sessie = nieuw inloggen (code via Telegram);
+    # NOOIT een sessie kopiëren: één login op twee verbindingen -> één van beide krijgt geen berichten.
     client = TelegramClient(SESSION, api_id, api_hash)
     await client.start()
-    target = None
-    async for d in client.iter_dialogs():
-        if norm(GROUP) in norm(d.name):
-            target = d
-            break
-    if target is None:
-        raise SystemExit(f"Groep '{GROUP}' niet gevonden.")
-    log.info(f"{LABEL}Meelezen in: {target.name}. Harvey kopieert elke goud-call op demo "
-             f"({LOTS_PER_PART:g} lot per deel, magic {MAGIC}). Stoppen: Ctrl+C.")
-    notify(f"🤖 Harvey kopieerbot gestart\nLeest mee: {norm(GROUP).upper()}\nAccount: DEMO"
-           f"{chr(10) + '⏸ PAUZE staat aan (/hervat)' if cp.paused else ''}\nStuur /help voor de commando's.")
+    dialogs = [d async for d in client.iter_dialogs()]
 
-    @client.on(events.NewMessage(chats=target.entity))
-    async def _new(ev):
-        r = cp.on_new(msg_dict(ev.message))
-        if r:
-            log.info(f"bericht {ev.message.id}: {r}")
+    def koppel(it):
+        with profiel(it["s"]):
+            target = next((d for d in dialogs if norm(GROUP) in norm(d.name)), None)
+            if target is None:
+                raise SystemExit(f"Groep '{GROUP}' niet gevonden.")
+            cp, notify, s = it["cp"], it["notify"], it["s"]
+            log.info(f"Meelezen in: {target.name}. Harvey kopieert elke goud-call op demo "
+                     f"({LOTS_PER_PART:g} lot per deel, magic {MAGIC}). Stoppen: Ctrl+C.")
+            notify(f"🤖 Harvey kopieerbot gestart\nLeest mee: {norm(GROUP).upper()}\nAccount: DEMO"
+                   f"{chr(10) + '⏸ PAUZE staat aan (/hervat)' if cp.paused else ''}"
+                   f"{chr(10) + 'Stuur /help voor de commando' + chr(39) + 's.' if COMMANDS else ''}")
 
-    @client.on(events.MessageEdited(chats=target.entity))
-    async def _edit(ev):
-        cp.on_edit(msg_dict(ev.message))
+        @client.on(events.NewMessage(chats=target.entity))
+        async def _new(ev):
+            with profiel(s):
+                r = cp.on_new(msg_dict(ev.message))
+                if r:
+                    log.info(f"bericht {ev.message.id}: {r}")
 
-    @client.on(events.MessageDeleted(chats=target.entity))
-    async def _deleted(ev):
-        cp.on_delete(ev.deleted_ids)
+        @client.on(events.MessageEdited(chats=target.entity))
+        async def _edit(ev):
+            with profiel(s):
+                cp.on_edit(msg_dict(ev.message))
+
+        @client.on(events.MessageDeleted(chats=target.entity))
+        async def _deleted(ev):
+            with profiel(s):
+                cp.on_delete(ev.deleted_ids)
+
+    for it in items:
+        koppel(it)
 
     async def beheer():
         while True:
-            beheer_ronde(cp, mt5, notify)
+            for it in items:
+                with profiel(it["s"]):
+                    beheer_ronde(it["cp"], mt5, it["notify"], it["st"])
             await asyncio.sleep(3)
 
     asyncio.get_running_loop().create_task(beheer())
