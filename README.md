@@ -10,15 +10,25 @@ Harvey leest een Telegram-signaalgroep mee en kopieert elke goud-call automatisc
 ## Starten (Windows, MT5 open en ingelogd op demo, Algo Trading AAN)
 ```
 pip install MetaTrader5 telethon pandas numpy
-START_KOPIEERBOT.bat        # Harvey 1: SMC ANALYSIS GOLD, 0,01 lot per deel
-START_HARVEY2.bat           # Harvey 2: GOLD FX TRADER, 0,02 lot per deel (instance_goldfx.txt)
+START_HARVEY_BEIDE.bat      # SMC ANALYSIS GOLD + GOLD FX TRADER in één proces, één Telegram-login (aanrader)
+START_KOPIEERBOT.bat        # alleen SMC ANALYSIS GOLD
 ```
 Eerst invullen (staan niet in git): `telegram_config.txt` (api_id/api_hash van my.telegram.org) en `melding_config.txt` (bot-token). Gebruik de `*.example.txt`-sjablonen.
 
 ## Telegram-commando's
-`/status` `/open` `/vandaag` `/score` `/pauze` `/hervat` `/sluitalles` `/help`
+`/status` `/open` `/vandaag` `/score` `/pauze` `/hervat` `/sluitalles` `/versie` `/help`
 
 ## Tests
 ```
-bash tests/run_all.sh      # 88 tests met een nep-MT5, geen echte MT5 of Telegram nodig
+bash tests/run_all.sh      # alle tests met een nep-MT5, geen echte MT5 of Telegram nodig
+python bewijs.py maak      # MANIFEST.json (vingerafdruk van de build) vóór elke uitrol
+python tools/replay_ab.py OUD NIEUW live_log.jsonl live_log_goldfx.jsonl:goldfx   # A/B op echte berichten
 ```
+
+## Veiligheid en bewijs (sinds 07-12-2026)
+- **Build-vingerafdruk** bij elke start (log + Telegram + `/versie`), en controle dat de bestanden kloppen met `MANIFEST.json`.
+- **Hartslag** elk half uur in het log; **stilte-alarm** als een groep 12 u niets stuurt terwijl de markt open is.
+- **Engine-status** per groep in `/status`: KIJKT / IN TRADE / PAUZE / NIEUWSPAUZE / DAGSTOP, plus 30 dagen-cijfers.
+- **ZIT UIT**: call met > 2,5% risico, of samen met de open trades > 6%, wordt overgeslagen.
+- **Nieuwspauze**: geen nieuwe calls 30 min voor/na zwaar USD-nieuws (ForexFactory-kalender); overgeslagen calls worden gelogd.
+- Ideeën en hun uitkomst: [`docs/IDEEEN.md`](docs/IDEEEN.md).

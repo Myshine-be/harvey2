@@ -37,6 +37,16 @@ DAILY_STOP = 0.05          # -5% op een dag: geen nieuwe calls meer die dag
 TIMEOUT_H = 24
 BREAKEVEN = False          # 13-10-2026: test op 399 calls -> zonder breakeven beter (be_varianten.py)
 DEVIATION = 30             # max 30 punten ($0,30) slippage bij uitvoering
+# 07-12-2026 (tips van succesvolle bots, VOORAF vastgelegd; effect wordt gemeten via de logs):
+NEWS_PAUSE = True          # geen nieuwe calls rond zwaar USD-nieuws (nieuws.py: 30 min voor/na)
+MAX_RISK_CALL = 0.025      # "ZIT UIT": één call riskeert (alle delen op de stop) max 2,5% van de equity
+MAX_RISK_TOTAL = 0.06      # "ZIT UIT": alle open Harvey-trades samen (alle groepen) max 6% van de equity
+HARVEY_MAGICS = range(202611, 202620)  # magic numbers van alle Harvey-groepen op dit account
+HARTSLAG_S = 1800          # elk half uur een hartslag-regel in het log: bewijs dat Harvey leeft
+DOOF_H = 12                # zo lang geen enkel bericht van een groep op een werkdag -> waarschuwing
+START_TIME = time.time()
+BUILD = "dev"              # vingerafdruk van de code (bewijs.py), gezet bij de start
+NIEUWS = None              # nieuws.Nieuws, gezet bij de start (gedeeld door alle groepen)
 LOG_JSONL = os.path.join(HERE, "telegram", "live_log.jsonl")
 STATE = os.path.join(HERE, "copier_state.json")
 PAUSE_FLAG = os.path.join(HERE, "harvey_pauze.flag")  # bestaat = pauze (blijft na herstart)
@@ -208,6 +218,7 @@ class Copier:
         self.calls = {}  # msg_id -> dict(opened, entry, dir, tickets, be_done, tp1_ticket)
         self.day, self.day_start = None, None
         self.paused = os.path.exists(PAUSE_FLAG)
+        self.last_msg = time.time()  # laatste bericht van de groep (bewijs dat Harvey nog "hoort")
         self._load()
 
     # ---------------------------------------------------------- staat
@@ -256,6 +267,15 @@ class Copier:
         fx = fx if 0.5 < fx < 2 else 1.12
         return abs(price - sl) * cs * LOTS_PER_PART * n_parts / fx
 
+    def _open_risk_eur(self):
+        """Risico van ALLE open Harvey-trades op dit account (alle groepen), als ze allemaal hun stop raken."""
+        m = self.mt5
+        cs = getattr(m.symbol_info(SYMBOL), "trade_contract_size", 100) or 100
+        fx = getattr(m.symbol_info_tick("EURUSD"), "bid", 1.12) or 1.12
+        fx = fx if 0.5 < fx < 2 else 1.12
+        return sum(abs(p.price_open - p.sl) * cs * p.volume / fx for p in (m.positions_get(symbol=SYMBOL) or [])
+                   if getattr(p, "magic", None) in HARVEY_MAGICS and getattr(p, "sl", 0))
+
     def _open_calls(self):
         return [k for k, v in self.calls.items() if not v.get("closed")]
 
@@ -286,6 +306,7 @@ class Copier:
 
     # ---------------------------------------------------------- berichten
     def on_new(self, msg):
+        self.last_msg = time.time()
         jlog("nieuw", id=msg["id"], date=msg["date"], text=msg.get("text", ""))
         call = parse(msg)
         if call is None:  # VIP-meekijken alleen voor SMC ANALYSIS GOLD (Harvey 1)
@@ -301,6 +322,9 @@ class Copier:
             return self._skip(msg["id"], "gepauzeerd via Telegram (stuur /hervat om weer te kopiëren)")
         if len(self._open_calls()) >= MAX_OPEN_CALLS:
             return self._skip(msg["id"], "max aantal open calls")
+        ev = NIEUWS.pauze() if (NEWS_PAUSE and NIEUWS) else None
+        if ev:
+            return self._skip(msg["id"], f"nieuwspauze: {NIEUWS.kort(ev)} (30 min voor/na)")
         if not self._daily_ok():
             return self._skip(msg["id"], f"dagstop geraakt (Harvey vandaag {self._eur(self.last_pnl)})")
         return self._execute(msg["id"], call)
@@ -324,9 +348,11 @@ class Copier:
         return f"VIP-call gelogd (niet gekopieerd), {oud} oud"
 
     def on_edit(self, msg):
+        self.last_msg = time.time()
         jlog("bewerkt", id=msg["id"], date=msg["date"], edit_date=msg.get("edit_date"), text=msg.get("text", ""))
 
     def on_delete(self, ids):
+        self.last_msg = time.time()
         jlog("gewist", ids=list(ids))
         hit = [i for i in ids if i in self.calls]
         if hit:
@@ -351,11 +377,20 @@ class Copier:
         if d * (exit_side - call["sl"]) <= 0:
             return self._skip(mid, f"prijs {price} al voorbij stop-loss {call['sl']}")
         min_dist = (info.trade_stops_level + 1) * info.point
-        tickets, skipped_parts = [], []
-        for i, tp in enumerate(call["tps"][:MAX_PARTS]):
-            if d * (tp - price) <= min_dist:
-                skipped_parts.append(i + 1)
-                continue
+        plan = [(i, tp) for i, tp in enumerate(call["tps"][:MAX_PARTS]) if d * (tp - price) > min_dist]
+        skipped_parts = [i + 1 for i, tp in enumerate(call["tps"][:MAX_PARTS]) if d * (tp - price) <= min_dist]
+        if plan:  # 07-12-2026 "ZIT UIT": zelfs het kleinste lot zou te veel riskeren -> overslaan
+            eq = getattr(m.account_info(), "equity", 0) or 0
+            r_call = self._risk_eur(d, price, call["sl"], len(plan))
+            r_open = self._open_risk_eur()
+            if eq and r_call > MAX_RISK_CALL * eq:
+                return self._skip(mid, f"ZIT UIT: risico {self._eur(r_call)[1:]} = {r_call / eq * 100:.1f}% van de "
+                                       f"equity (max {MAX_RISK_CALL * 100:g}%)")
+            if eq and r_open + r_call > MAX_RISK_TOTAL * eq:
+                return self._skip(mid, f"ZIT UIT: samen met de open trades {(r_open + r_call) / eq * 100:.1f}% "
+                                       f"risico (max {MAX_RISK_TOTAL * 100:g}%)")
+        tickets = []
+        for i, tp in plan:
             req = dict(action=m.TRADE_ACTION_DEAL, symbol=SYMBOL, volume=LOTS_PER_PART,
                        type=m.ORDER_TYPE_BUY if d == 1 else m.ORDER_TYPE_SELL, price=price,
                        sl=round(call["sl"], info.digits), tp=round(tp, info.digits), deviation=DEVIATION,
@@ -527,12 +562,53 @@ class Copier:
             except (OSError, ValueError):
                 pass
             done = [e for e in ev if e.get("event") == "afgesloten"]
-            out.append(dict(naam=cfg.get("group", name), magic=int(cfg["magic"]),
+            out.append(dict(naam=cfg.get("group", name), magic=int(cfg["magic"]), ev=ev,
+                            laatste=self._laatste_bericht(ev),
                             paused=os.path.exists(os.path.join(HERE, f"harvey_pauze_{name}.flag")),
                             open=sum(1 for c in calls.values() if not c.get("closed") and not c.get("skipped")),
                             vandaag=[e for e in ev if self._today(e)], done=done,
                             R=[e["R"] for e in done]))
         return out
+
+    @staticmethod
+    def _geleden(ts):
+        if not ts:
+            return "nog niets"
+        s_ = max(0, time.time() - ts)
+        return f"{s_ / 60:.0f} min geleden" if s_ < 5400 else f"{s_ / 3600:.1f} u geleden"
+
+    @staticmethod
+    def _laatste_bericht(ev):
+        """Tijd (epoch) van het laatste bericht/bewerking/wissing van de groep in het log."""
+        for e in reversed(ev):
+            if e.get("event") in ("nieuw", "bewerkt", "gewist"):
+                try:
+                    return datetime.fromisoformat(e["logged_utc"]).timestamp()
+                except (KeyError, ValueError):
+                    return None
+        return None
+
+    def _engine_woord(self, paused, n_open, zwevend, magic=None):
+        """07-12-2026: één woord per groep ("engine"), zoals de status van een succesvolle bot."""
+        if paused:
+            return "⏸ PAUZE"
+        if n_open:
+            return f"📈 IN TRADE ({n_open} call{'s' if n_open > 1 else ''}, zwevend {self._eur(zwevend)})"
+        ev = NIEUWS.pauze() if (NEWS_PAUSE and NIEUWS) else None
+        if ev:
+            return f"📰 NIEUWSPAUZE ({NIEUWS.kort(ev)})"
+        if self.day_start and self._harvey_pnl_today(magic) <= -DAILY_STOP * self.day_start:
+            return "🛑 DAGSTOP"
+        return "👀 KIJKT"
+
+    @staticmethod
+    def _dertig_dagen(ev):
+        grens = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+        d = [e for e in ev if e.get("event") == "afgesloten" and e.get("logged_utc", "") >= grens]
+        if not d:
+            return "30 dagen: geen afgesloten calls"
+        return (f"30 dagen: {len(d)} calls, winst-calls {sum(e['R'] > 0 for e in d) / len(d) * 100:.0f}%, "
+                f"{Copier._eur(sum(e['eur'] for e in d))}")
 
     def handle_command(self, text):
         cmd = text.strip().lower().split()
@@ -544,9 +620,14 @@ class Copier:
             today = [e for e in ev if self._today(e)]
             pnl = self._harvey_pnl_today()
             ruimte = DAILY_STOP * (self.day_start or acc.balance) + pnl
+            live = self._live()
+            n_open = len([k for k in self._open_calls() if not self.calls[k].get("skipped")])
+            zw = sum(getattr(p, "profit", 0.0) for p in live.values())
             lines = [f"📊 Harvey status — {'⏸ PAUZE (stuur /hervat)' if self.paused else '▶️ ACTIEF'}",
                      f"Demo-saldo €{acc.balance:,.2f} | equity €{acc.equity:,.2f}".replace(",", " ").replace(".", ","),
                      "",
+                     f"— {GROUP} — {self._engine_woord(self.paused, n_open, zw)}",
+                     f"Laatste bericht van de groep: {self._geleden(self.last_msg)}",
                      f"Vandaag: Harvey {self._eur(pnl)}",
                      f"  calls uitgevoerd {sum(e['event'] == 'uitgevoerd' for e in today)}, "
                      f"afgesloten {sum(e['event'] == 'afgesloten' for e in today)}, "
@@ -554,20 +635,38 @@ class Copier:
                      f"  dagstop: nog {self._eur(ruimte)[1:]} ruimte"]
             open_l = self._open_lines()
             lines += ["", f"Open calls: {len(open_l)}"] + [f"  {x}" for x in open_l]
+            lines.append(self._dertig_dagen(ev))
             if n:
-                lines += ["", f"Sinds start: {n} calls, {self._eur(sum(e['eur'] for e in done))}, "
-                              f"gem {mean:+.2f}R, winst-calls {sum(e['R'] > 0 for e in done) / n * 100:.0f}%",
+                lines += [f"Sinds start: {n} calls, {self._eur(sum(e['eur'] for e in done))}, "
+                          f"gem {mean:+.2f}R, winst-calls {sum(e['R'] > 0 for e in done) / n * 100:.0f}%",
                           f"Oordeel na 100 calls: nu {n}/100"]
             for g in self._andere_groepen():
                 k = len(g["R"])
-                lines += ["", f"— {g['naam']} {'⏸ PAUZE' if g['paused'] else '▶️'} —",
+                gzw = sum(getattr(p, "profit", 0.0) for p in (m.positions_get(symbol=SYMBOL) or [])
+                          if getattr(p, "magic", None) == g["magic"])
+                woord = self._engine_woord(g["paused"], g["open"], gzw, g["magic"])
+                lines += ["", f"— {g['naam']} {woord} —",
+                          f"Laatste bericht van de groep: {self._geleden(g['laatste'])}",
                           f"Vandaag: {self._eur(self._harvey_pnl_today(g['magic']))}, "
                           f"calls uitgevoerd {sum(e['event'] == 'uitgevoerd' for e in g['vandaag'])}, "
-                          f"open {g['open']}"]
+                          f"open {g['open']}",
+                          self._dertig_dagen(g["ev"])]
                 if k:
                     lines.append(f"Sinds start: {k} calls, {self._eur(sum(e['eur'] for e in g['done']))}, "
                                  f"gem {sum(g['R']) / k:+.2f}R, winst-calls {sum(r > 0 for r in g['R']) / k * 100:.0f}%")
+            volg = NIEUWS.volgende() if NIEUWS else None
+            lines += ["", f"📰 Volgend zwaar nieuws: {NIEUWS.kort(volg)}" if volg else
+                      ("📰 Nieuwskalender: " + ("niet bereikbaar" if (NIEUWS and NIEUWS.fout) else "geen zwaar nieuws gepland")),
+                      f"🔖 Build {BUILD}"]
             return "\n".join(lines)
+        if word == "/versie":
+            import bewijs
+            ok, fout = bewijs.controleer(HERE)
+            up = time.time() - START_TIME
+            return (f"🔖 Harvey build {BUILD}\n"
+                    f"Bestanden: {'✅ kloppen met MANIFEST.json' if ok else '⚠️ ' + '; '.join(fout)}\n"
+                    f"Draait sinds {datetime.fromtimestamp(START_TIME, timezone.utc):%d-%m %H:%M} UTC "
+                    f"({up / 3600:.1f} u)\nLaatste bericht van de groep: {self._geleden(self.last_msg)}")
         if word == "/open":
             open_l = self._open_lines(detail=True)
             return "📂 Open calls\n" + ("\n".join(open_l) if open_l else "Geen open calls.")
@@ -635,6 +734,7 @@ class Copier:
                 "/pauze — geen nieuwe calls meer kopiëren\n"
                 "/hervat — weer kopiëren\n"
                 "/sluitalles — alle open trades nu sluiten (vraagt bevestiging)\n"
+                "/versie — welke build draait er (bewijs)\n"
                 "/help — dit overzicht")
 
 
@@ -665,6 +765,7 @@ def beheer_ronde(cp, mt5, notify, state={"last_err": 0, "down": False}):
             cmd = notify.commands.get()
             log.info(f"Telegram-commando: {cmd}")
             notify(cp.handle_command(cmd))
+        controles(cp, mt5, notify, state)
     except (Exception, SystemExit) as e:
         mt5_weg = isinstance(e, SystemExit) or mt5.account_info() is None
         if mt5_weg and not state["down"]:
@@ -677,6 +778,39 @@ def beheer_ronde(cp, mt5, notify, state={"last_err": 0, "down": False}):
             if time.time() - state["last_err"] > 600:
                 state["last_err"] = time.time()
                 notify(f"❗ Harvey: fout in beheer ({type(e).__name__}). Kijk even naar de laptop.")
+
+
+def markt_open(dt):
+    """Goud handelt van zondag ±23:00 tot vrijdag ±22:00 UTC."""
+    wd, h = dt.weekday(), dt.hour
+    return not (wd == 5 or (wd == 4 and h >= 22) or (wd == 6 and h < 23))
+
+
+def controles(cp, mt5, notify, state, nu=None):
+    """07-12-2026 "bewijs, geen geruststelling": hartslag in het log, waarschuwing als een groep stil valt
+    (op 26-10 hoorde Harvey 1 dagenlang niets zonder dat iemand het merkte) en de nieuwskalender verversen."""
+    nu = nu or time.time()
+    if nu - state.get("hartslag", 0) >= HARTSLAG_S:
+        state["hartslag"] = nu
+        acc = mt5.account_info()
+        log.info(f"hartslag: build {BUILD}, MT5 ok (equity {getattr(acc, 'equity', 0):.2f}), "
+                 f"open calls {len(cp._open_calls())}, laatste bericht {cp._geleden(cp.last_msg)}")
+    dt = datetime.fromtimestamp(nu, timezone.utc)
+    stil = nu - cp.last_msg
+    if (stil > DOOF_H * 3600 and markt_open(dt) and markt_open(dt - timedelta(hours=DOOF_H))
+            and nu - state.get("doof_meld", 0) > DOOF_H * 3600):
+        state["doof_meld"] = nu
+        log.warning(f"{GROUP}: al {stil / 3600:.0f} u geen enkel bericht ontvangen")
+        notify(f"👂 {GROUP}: al {stil / 3600:.0f} uur geen enkel bericht ontvangen terwijl de markt open is.\n"
+               "Leest Harvey nog mee? Stuur /versie, of kijk even naar de laptop.")
+    if COMMANDS and NIEUWS:  # één profiel ververst de gedeelde kalender
+        fout = NIEUWS.ververs(nu)
+        if fout and not state.get("nieuws_fout"):
+            state["nieuws_fout"] = True
+            log.warning(f"nieuwskalender niet bereikbaar: {fout}")
+            notify("📰 Nieuwskalender niet bereikbaar: de nieuwspauze werkt even niet (Harvey kopieert gewoon).")
+        elif not NIEUWS.fout:
+            state["nieuws_fout"] = False
 
 
 def maak_copiers(mt5, names, Notifier):
@@ -718,6 +852,17 @@ async def run():
                         handlers=[logging.FileHandler(LOGFILE, encoding="utf-8"),
                                   logging.StreamHandler(sys.stdout)])
     log.addFilter(_LabelFilter())
+    global BUILD, NIEUWS
+    import bewijs
+    from nieuws import Nieuws
+    BUILD = bewijs.build_id(HERE)
+    bestanden_ok, afwijkingen = bewijs.controleer(HERE)
+    log.info(f"Harvey build {BUILD} — bestanden "
+             + ("kloppen met MANIFEST.json" if bestanden_ok else "WIJKEN AF: " + "; ".join(afwijkingen)))
+    NIEUWS = Nieuws(os.path.join(HERE, "nieuws_cache.json"), aan=NEWS_PAUSE)
+    fout = NIEUWS.ververs(forceer=True)
+    log.info("nieuwskalender: " + (f"NIET bereikbaar ({fout})" if fout else
+                                   f"{len(NIEUWS.events)} zware USD-cijfers deze week"))
     items = maak_copiers(mt5, names, Notifier)
     api_id, api_hash = read_cfg()
     # Eén Telegram-login (die van het eerste profiel). Een ontbrekende sessie = nieuw inloggen (code via Telegram);
@@ -734,7 +879,8 @@ async def run():
             cp, notify, s = it["cp"], it["notify"], it["s"]
             log.info(f"Meelezen in: {target.name}. Harvey kopieert elke goud-call op demo "
                      f"({LOTS_PER_PART:g} lot per deel, magic {MAGIC}). Stoppen: Ctrl+C.")
-            notify(f"🤖 Harvey kopieerbot gestart\nLeest mee: {norm(GROUP).upper()}\nAccount: DEMO"
+            notify(f"🤖 Harvey kopieerbot gestart\nLeest mee: {norm(GROUP).upper()}\nAccount: DEMO\nBuild {BUILD}"
+                   f"{'' if bestanden_ok else chr(10) + '⚠️ Bestanden wijken af van de build: ' + '; '.join(afwijkingen)}"
                    f"{chr(10) + '⏸ PAUZE staat aan (/hervat)' if cp.paused else ''}"
                    f"{chr(10) + 'Stuur /help voor de commando' + chr(39) + 's.' if COMMANDS else ''}")
 

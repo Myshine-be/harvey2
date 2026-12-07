@@ -27,6 +27,32 @@ Lees **eerst `docs/HANDOVER.md`**: daar staat wat Harvey is, wat al getest is en
 - Nieuwe functie = nieuwe test in `tests/` (gebruik `tests/mock_mt5/MetaTrader5.py`).
 - Raak je `copier.py` aan: test zowel Harvey 1 (standaard) als Harvey 2 (`instance_goldfx.txt`).
 
+## Bewijs, geen geruststelling (sinds 07-12-2026)
+- Zeg nooit "Harvey draait" of "het werkt" zonder een **logregel** erbij: de `hartslag:`-regel (elk half uur, met build), de startregel `Harvey build …`, of het antwoord op `/versie`.
+- Vóór elke uitrol:
+  1. `bash tests/run_all.sh` (alles OK).
+  2. `python bewijs.py maak` (nieuw `MANIFEST.json`).
+  3. A/B-test op echte berichten: `python tools/replay_ab.py OUD NIEUW live_log.jsonl live_log_goldfx.jsonl:goldfx`. **0 verschillen**, of elk verschil uitgelegd in de PR.
+- Na de uitrol: md5/sha256 van de bestanden op de laptop vergelijken, en in het log controleren dat `bestanden kloppen met MANIFEST.json` staat.
+- Nieuwe ideeën komen in `docs/IDEEEN.md`, **vóór** je rekent.
+
+## Lessen (elke les één keer, als regel)
+1. Na het overzetten de bestanden controleren (md5/MANIFEST). Er kwamen al 2× oude versies op de laptop.
+2. Unicode-sierletters altijd eerst `NFKC`-normaliseren.
+3. Risicoregels kijken naar Harvey's eigen trades (magic), niet naar de hele account.
+4. In de beheerlus eerst sluiten, dan verwerken.
+5. Tests altijd in een lege map draaien.
+6. Een regex met een optioneel nummer moet het nummer begrenzen (`\d(?!\d)`): "TP 3545" werd 545.
+7. Scripts die ook geïmporteerd worden, zetten hun code achter `if __name__ == "__main__"`.
+8. `SystemExit` uit `connect()` doodde de beheerlus stil (23-10). Elke lus moet alles opvangen en melden.
+9. **Een Telegram-sessie nooit kopiëren**, ook niet op dezelfde pc (26–28-10). Eén login op twee verbindingen maakt één van beide doof, en daarna trok Telegram de login in. Eén proces leest alle groepen.
+10. Groepen veranderen hun berichtvorm (BUY/SELL als emoji, 27-10). Nieuwe vormen afleiden uit SL en TP's met een controle, nooit gokken. Echte berichten komen in de tests.
+11. Een stil log is geen bewijs dat alles goed gaat. Daarom bestaan het stilte-alarm (12 u geen bericht → melding) en de hartslag.
+12. Geheime bestanden (`*.session`, configs met tokens) nooit naar de cloud of naar git kopiëren, ook niet "even om te kijken".
+13. Op afstand herstarten: `open_application("Terminal")` opent een nieuw leeg venster. Liever het .bat-bestand dubbelklikken in Verkenner.
+14. Niets wijzigen aan een draaiende Harvey zonder dat Mo erom vraagt.
+15. Een groep wist zijn verliezers. Alleen eigen live logging telt als bewijs.
+
 ## Laptop van Mo
 - Harvey draait op Windows in `C:\Users\alibo\Documents\harvey2` (zelfde platte mapindeling als deze repo).
 - Na een merge moet de nieuwe code naar de laptop en moet de kopieerbot **herstarten** (alleen als er geen open trades zijn).

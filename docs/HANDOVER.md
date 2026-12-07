@@ -1,4 +1,10 @@
-# Harvey — overdracht (stand van 18 oktober 2026)
+# Harvey — overdracht (stand van 18 oktober 2026, aangevuld 7 december 2026)
+
+> **Update 7 december 2026**
+> - Sinds 26-10 leest Harvey beide groepen (SMC ANALYSIS GOLD, magic 202611, en GOLD FX TRADER, magic 202612) op hetzelfde demo-account, 0,01 lot per deel. Sinds 28-10 gebeurt dat in **één proces met één Telegram-login** (`START_HARVEY_BEIDE.bat` → `python copier.py harvey1 goldfx`).
+> - Harvey stond **stil van 28-10 tot 07-12**: Telegram trok de login in (oorzaak: een gekopieerde sessie, zie les 9 in AGENTS.md). Mo moet opnieuw inloggen.
+> - Op 07-12 kwamen er bewijs- en veiligheidsfuncties bij: build-vingerafdruk + MANIFEST, hartslag, stilte-alarm, engine-status, ZIT UIT, nieuwspauze, en een A/B-replay op echte berichten (zie README). Bij de A/B op 405 echte berichten gaf de nieuwe build 0 verschillen met de laptopversie van 28-10.
+> - Ideeën en hun uitkomst: `docs/IDEEEN.md`. Lessen: `AGENTS.md`.
 
 Geschreven door Claude voor ChatGPT/Codex, zodat we vanaf hetzelfde punt verder werken.
 Alles hieronder is gebeurd tussen 9 en 18 oktober 2026, samen met Mo.

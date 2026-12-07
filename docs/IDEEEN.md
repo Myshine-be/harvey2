@@ -1,0 +1,31 @@
+# Ideeëncatalogus Harvey
+
+Elk idee dat getest werd, met de uitkomst. Een idee dat hier als **gezakt** staat, stellen we niet opnieuw voor, tenzij er een nieuwe reden is. Die reden schrijf je er dan bij.
+
+Werkwijze: de regels worden vooraf vastgelegd en kosten tellen altijd mee. Er wordt getest met walk-forward of met de kluis (2023–nu). Een signaalgroep testen we alleen live.
+
+| # | Datum | Idee | Data | Uitkomst | Oordeel |
+|---|---|---|---|---|---|
+| 1 | 09-10-2026 | H4 Donchian-breakout + EMA200 + ATR-trailing | 6 markten 2014–26 | +0,6%/jaar, walk-forward −14,7% | gezakt |
+| 2 | 10-10 | 12-maanden momentum (TSMOM) | 6 markten | Sharpe 0,02 | gezakt |
+| 3 | 10-10 | TSMOM breed | 23–25 markten | Sharpe 0,19, 2e helft vlak | gezakt |
+| 4 | 11-10 | Faber 10-maandenregel | S&P500 + DAX | 2,9%/jaar vs kopen-en-houden 8,1% | gezakt |
+| 5 | 11-10 | Mechanische SMC (Azië-range sweep + break of structure) | goud M5 2015–26 | 1.001 trades, −0,10R, PF 0,82; ook DAX/Dow/EURUSD/GBPUSD negatief | gezakt |
+| 6 | 11-10 | Opening range breakout | Dow/DAX | −0,05R | gezakt |
+| 7 | 11-10 | Maandwissel-effect | indexen | niet beter dan toeval | gezakt |
+| 8 | 11-10 | Kopiëren SMC ANALYSIS GOLD (audit van de geschiedenis) | 399 calls | +0,19R, maar 35% van de berichten gewist (rode vlag) | alleen live te bewijzen → live test |
+| 9 | 13-10 | Break-even na TP1 / TP2 / op de geposte prijs | 399 calls | geen BE +0,189R is beter dan alle varianten | BE uit |
+| 10 | 13-10 | Kopiëren DIGITAL ASSET CLUB (crypto) | export | 99,5% van de berichten gewist | onbruikbaar |
+| 11 | 14-10 | Kopiëren GOLD FX TRADER (audit) | 220 calls | +0,18R (t 4,7), 21% gewist | alleen live te bewijzen → live sinds 26-10 |
+| 12 | 15-10 | VIP-calls van SMC kopiëren | live, vooruit | pas oordeel na ≥30 verse calls | loopt (logt alleen) |
+| 13 | 18-10 | Dip kopen + klein vast doel | goud M5 2015–26, 18 varianten | zonder stop: rekening leeg bij hefboom 10/30; met stop: verlies na kosten | gezakt |
+| 14 | 12–22-10 | SMC ANALYSIS GOLD live (demo) | 18 calls | −€55,90, −0,09R; de 4 gewiste calls = −€157 | loopt (oordeel na 100 calls) |
+| 15 | — | Range-trading, dubbele bodem, strategie-wisselaar, martingale, grid, averaging down, hoge hefboom | — | afgewezen zonder test: kansloos of te gevaarlijk | afgewezen |
+| 16 | 07-12-2026 | Nieuwspauze (30 min voor/na zwaar USD-nieuws) | live, vooruit | overgeslagen calls worden gelogd; meten met M5-data | loopt |
+| 17 | 07-12-2026 | "ZIT UIT" (call > 2,5% of samen > 6% risico → overslaan) | live, vooruit | historisch zou geen enkele call zijn overgeslagen (max 2,1%) | veiligheidsregel |
+
+**Tel:** 17 ideeën. Geen enkele eigen strategie haalde de kluis. Ter vergelijking: de bouwer van "Thanos AI" testte 687 ideeën en hield er ±3% over. Bij ons ligt dat percentage tot nu toe op 0. Dat is normaal, en het is precies waarom we blijven testen in plaats van te gokken.
+
+## Een idee toevoegen
+1. Voeg een regel toe **vóór** je iets uitrekent: datum, idee, welke data, en wat "geslaagd" betekent.
+2. Na de test vul je de uitkomst en het oordeel in. Een gezakt idee blijft staan.

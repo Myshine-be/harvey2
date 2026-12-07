@@ -11,6 +11,7 @@ harvey_pauze*.flag
 kopieerbot*.log
 harvey.log
 state.json
+nieuws_cache.json
 telegram/
 data/
 data_extra/
