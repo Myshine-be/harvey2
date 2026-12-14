@@ -847,6 +847,12 @@ def beheer_ronde(cp, mt5, notify, state={"last_err": 0, "down": False}):
                 notify(f"❗ Harvey: fout in beheer ({type(e).__name__}). Kijk even naar de laptop.")
 
 
+def gelijkaardige_chats(groep, dialogs, maks=8):
+    """Chatnamen met een woord uit de groepsnaam (bv. 'gold', 'smc'), om een hernoemde groep terug te vinden."""
+    woorden = [w for w in norm(groep).split() if len(w) >= 3]
+    return [d.name for d in dialogs if any(w in norm(d.name) for w in woorden)][:maks]
+
+
 def markt_open(dt):
     """Goud handelt van zondag ±23:00 tot vrijdag ±22:00 UTC."""
     wd, h = dt.weekday(), dt.hour
@@ -941,9 +947,15 @@ async def run():
     def koppel(it):
         with profiel(it["s"]):
             target = next((d for d in dialogs if norm(GROUP) in norm(d.name)), None)
-            if target is None:
-                raise SystemExit(f"Groep '{GROUP}' niet gevonden.")
             cp, notify, s = it["cp"], it["notify"], it["s"]
+            if target is None:  # 14-12-2026: één ontbrekende groep mag de andere niet stilleggen
+                kand = gelijkaardige_chats(GROUP, dialogs)
+                log.warning(f"Groep '{GROUP}' niet gevonden -> deze groep wordt NIET gekopieerd. "
+                            f"Gelijkaardige chats: {', '.join(kand) if kand else 'geen'}")
+                notify(f"⚠️ Groep '{GROUP}' niet gevonden in je Telegram: deze groep wordt NIET gekopieerd.\n"
+                       f"Gelijkaardige namen: {', '.join(kand) if kand else 'geen'}\n"
+                       "Zit je nog in die groep, of heet ze nu anders?")
+                return False
             log.info(f"Meelezen in: {target.name}. Harvey kopieert elke goud-call op demo "
                      f"({LOTS_PER_PART:g} lot per deel, magic {MAGIC}). Stoppen: Ctrl+C.")
             notify(f"🤖 Harvey kopieerbot gestart\nLeest mee: {norm(GROUP).upper()}\nAccount: DEMO\nBuild {BUILD}"
@@ -967,9 +979,11 @@ async def run():
         async def _deleted(ev):
             with profiel(s):
                 cp.on_delete(ev.deleted_ids)
+        return True
 
-    for it in items:
-        koppel(it)
+    items = [it for it in items if koppel(it)]
+    if not items:
+        raise SystemExit("Geen enkele groep gevonden in Telegram: Harvey heeft niets om te kopiëren.")
 
     async def beheer():
         while True:
