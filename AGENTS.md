@@ -53,6 +53,7 @@ Lees **eerst `docs/HANDOVER.md`**: daar staat wat Harvey is, wat al getest is en
 14. Niets wijzigen aan een draaiende Harvey zonder dat Mo erom vraagt.
 15. Een groep wist zijn verliezers. Alleen eigen live logging telt als bewijs.
 16. Een test die slaagt op de geschiedenis van een groep die verliezers wist, is nog geen bewijs. Eerst live in schaduw (loggen, niet filteren), en pas na het vooraf vastgelegde aantal live calls beslissen (Tijdmachine, 14-12).
+17. Een limietinstap in een bar: tel in die bar nooit het doel, alleen de stop. De top of bodem van die bar kan VÓÓR de instap gevallen zijn. Deze vooruitkijkfout maakte van een gezakte strategie een "winnaar" met t 3,6 (Flexx-zones, 14-12). Controleer elke backtest hierop vóór je de kluis opent.
 
 ## Laptop van Mo
 - Harvey draait op Windows in `C:\Users\alibo\Documents\harvey2` (zelfde platte mapindeling als deze repo).
