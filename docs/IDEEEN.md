@@ -23,8 +23,11 @@ Werkwijze: de regels worden vooraf vastgelegd en kosten tellen altijd mee. Er wo
 | 15 | — | Range-trading, dubbele bodem, strategie-wisselaar, martingale, grid, averaging down, hoge hefboom | — | afgewezen zonder test: kansloos of te gevaarlijk | afgewezen |
 | 16 | 07-12-2026 | Nieuwspauze (30 min voor/na zwaar USD-nieuws) | live, vooruit | overgeslagen calls worden gelogd; meten met M5-data | loopt |
 | 17 | 07-12-2026 | "ZIT UIT" (call > 2,5% of samen > 6% risico → overslaan) | live, vooruit | historisch zou geen enkele call zijn overgeslagen (max 2,1%) | veiligheidsregel |
+| 18 | 14-12-2026 | **Tijdmachine** als voorspeller (10.000 replays van 24 u uit de eigen M5-koersen van de laatste 60 dagen; idee van day-trader-skill) | 619 historische calls (399 SMC + 220 GOLD FX), 2025-08 → 2026-10 | calls met verwacht > 0: echt +0,30R; ≤ 0: echt +0,13R; verschil +0,175R (Welch t 2,53), positief in beide helften (+0,10 / +0,22); rangcorrelatie +0,21; netjes oplopend per vijfde | **vooraf-criterium gehaald**, maar de geschiedenis is te mooi (gewiste verliezers) → eerst live in schaduw (≥ 30 calls), filter staat UIT |
+| 19 | 14-12-2026 | Day-trader-skill: opening-range-breakout-scanner, entry-timer, earnings-analist, Pelosi-tracker, broker met "ja" per order | — | ORB al gezakt (#6); de rest is voor Amerikaanse aandelen of botst met Mo's wens dat Harvey zelfstandig handelt | niet overgenomen |
+| 20 | 14-12-2026 | Risicocontrole als checklist per call (idee van trader-risk) | — | alleen transparantie: elke melding toont stop, risico %, totaal %, nieuws, dagstop-ruimte, R:R | ingebouwd (info) |
 
-**Tel:** 17 ideeën. Geen enkele eigen strategie haalde de kluis. Ter vergelijking: de bouwer van "Thanos AI" testte 687 ideeën en hield er ±3% over. Bij ons ligt dat percentage tot nu toe op 0. Dat is normaal, en het is precies waarom we blijven testen in plaats van te gokken.
+**Tel:** 20 ideeën. Geen enkele eigen strategie haalde de kluis; de Tijdmachine haalde haar vooraf-criterium op de (te mooie) groepsgeschiedenis en moet zich nu live bewijzen. Ter vergelijking: de bouwer van "Thanos AI" testte 687 ideeën en hield er ±3% over. Bij ons ligt dat percentage tot nu toe op 0. Dat is normaal, en het is precies waarom we blijven testen in plaats van te gokken.
 
 ## Een idee toevoegen
 1. Voeg een regel toe **vóór** je iets uitrekent: datum, idee, welke data, en wat "geslaagd" betekent.

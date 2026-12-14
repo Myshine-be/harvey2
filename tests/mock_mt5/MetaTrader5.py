@@ -72,3 +72,10 @@ def move(bid):
             POS.pop(t); DEALS.append(types.SimpleNamespace(position=t, reason=DEAL_REASON_SL, price=p.sl, entry=1, profit=_pnl(p, p.sl), swap=0, commission=0, magic=p.magic))
         elif (buy and px >= p.tp) or (not buy and px <= p.tp):
             POS.pop(t); DEALS.append(types.SimpleNamespace(position=t, reason=DEAL_REASON_TP, price=p.tp, entry=1, profit=_pnl(p, p.tp), swap=0, commission=0, magic=p.magic))
+
+# 14-12-2026: koershistoriek voor de Tijdmachine (tests zetten RATES[0] op een numpy-structured array)
+TIMEFRAME_M5 = 5
+RATES = [None]
+def copy_rates_from_pos(symbol, timeframe, start, count):
+    r = RATES[0]
+    return None if r is None else r[-count:]

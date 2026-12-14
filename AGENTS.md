@@ -52,6 +52,7 @@ Lees **eerst `docs/HANDOVER.md`**: daar staat wat Harvey is, wat al getest is en
 13. Op afstand herstarten: `open_application("Terminal")` opent een nieuw leeg venster. Liever het .bat-bestand dubbelklikken in Verkenner.
 14. Niets wijzigen aan een draaiende Harvey zonder dat Mo erom vraagt.
 15. Een groep wist zijn verliezers. Alleen eigen live logging telt als bewijs.
+16. Een test die slaagt op de geschiedenis van een groep die verliezers wist, is nog geen bewijs. Eerst live in schaduw (loggen, niet filteren), en pas na het vooraf vastgelegde aantal live calls beslissen (Tijdmachine, 14-12).
 
 ## Laptop van Mo
 - Harvey draait op Windows in `C:\Users\alibo\Documents\harvey2` (zelfde platte mapindeling als deze repo).

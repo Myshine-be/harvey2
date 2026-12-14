@@ -45,6 +45,11 @@ HARVEY_MAGICS = range(202611, 202620)  # magic numbers van alle Harvey-groepen o
 HARTSLAG_S = 1800          # elk half uur een hartslag-regel in het log: bewijs dat Harvey leeft
 DOOF_H = 12                # zo lang geen enkel bericht van een groep op een werkdag -> waarschuwing
 START_TIME = time.time()
+# 14-12-2026 Tijdmachine (tijdmachine.py): per call 10.000 replays van 24 u goud. Historisch getest op 619 calls
+# (tools/tijdmachine_test.py): GESLAAGD als voorspeller, maar de geschiedenis is te mooi (gewiste verliezers).
+# Daarom eerst LIVE IN SCHADUW: alleen in de melding en het log, nooit als filter tot >= 30 live calls het bevestigen.
+TIJDMACHINE = True
+TIJDMACHINE_FILTER = False  # NIET aanzetten zonder live bewijs (zie docs/IDEEEN.md)
 BUILD = "dev"              # vingerafdruk van de code (bewijs.py), gezet bij de start
 NIEUWS = None              # nieuws.Nieuws, gezet bij de start (gedeeld door alle groepen)
 LOG_JSONL = os.path.join(HERE, "telegram", "live_log.jsonl")
@@ -267,6 +272,60 @@ class Copier:
         fx = fx if 0.5 < fx < 2 else 1.12
         return abs(price - sl) * cs * LOTS_PER_PART * n_parts / fx
 
+    def _controle_tekst(self, d, entry, sl, tps, eq, r_call, r_open):
+        """14-12-2026 (idee: trader-risk): de risicocontrole van deze call als checklist, met de cijfers."""
+        def pct(x):
+            return f"{x / eq * 100:.1f}%".replace(".", ",") if eq else "?"
+        rr1 = d * (tps[0] - entry) / (d * (entry - sl)) if tps and d * (entry - sl) > 0 else 0
+        ruimte = (DAILY_STOP * self.day_start + self._harvey_pnl_today()) if self.day_start else None
+        regels = ["✅ Controle:",
+                  f"• stop staat in MT5 ✓",
+                  f"• risico deze call {pct(r_call)} (max {MAX_RISK_CALL * 100:g}%) ✓".replace(".", ","),
+                  f"• samen met open trades {pct(r_open + r_call)} (max {MAX_RISK_TOTAL * 100:g}%) ✓",
+                  "• geen zwaar nieuws ✓" if NIEUWS and NEWS_PAUSE else "• nieuwskalender niet actief",
+                  f"• ruimte tot dagstop {self._eur(ruimte)[1:]} ✓" if ruimte is not None else "• dagstop actief ✓",
+                  f"• R:R eerste deel {rr1:.2f}".replace(".", ",") + (" (laag, alleen info)" if rr1 < 1 else "")]
+        return "\n".join(regels)
+
+    def _tijdmachine(self, mid, d, entry, sl, tps):
+        """14-12-2026: 10.000 replays van de volgende 24 u uit de eigen M5-koersen van goud (alleen INFO, zie TIJDMACHINE).
+        Mag Harvey nooit laten vastlopen: elke fout -> geen Tijdmachine voor deze call."""
+        if not TIJDMACHINE:
+            return None
+        try:
+            import numpy as np
+            import tijdmachine as TM
+            m = self.mt5
+            rates = m.copy_rates_from_pos(SYMBOL, m.TIMEFRAME_M5, 0, TM.POOL_DAGEN * 288 + 300)
+            if rates is None or len(rates) < 1000:
+                return None
+            t = np.asarray(rates["time"]).astype("datetime64[s]").astype("datetime64[ns]")
+            nu = t[-1]  # de bar die nog loopt: niet in de pool, de replay begint hier
+            pool = TM.maak_pool(t, rates["open"], rates["high"], rates["low"], rates["close"], nu)
+            point = getattr(m.symbol_info(SYMBOL), "point", 0.01) or 0.01
+            res = TM.simuleer(d, entry, sl, tps, pool, nu, spread=float(np.median(rates["spread"])) * point)
+            if res:
+                jlog("tijdmachine", id=mid, ev=round(res["ev"], 4), tp1_eerst=res["tp1_eerst"],
+                     stop_eerst=res["stop_eerst"], groen=res["groen"], oordeel=res["oordeel"], n=res["n"], seed=res["seed"])
+                log.info(f"call {mid}: tijdmachine {res['ev']:+.3f}R ({res['oordeel']}), "
+                         f"TP1 eerst {res['tp1_eerst']:.0%}, stop eerst {res['stop_eerst']:.0%}")
+            return res
+        except Exception as e:  # noqa: BLE001 — info-functie, mag nooit een trade breken
+            log.warning(f"call {mid}: tijdmachine mislukt ({type(e).__name__}: {e})")
+            return None
+
+    @staticmethod
+    def _tm_schaduw(ev):
+        """Live schaduwtest van de Tijdmachine: echte uitkomst van calls met verwacht > 0 vs <= 0."""
+        tm = {e["id"]: e["ev"] for e in ev if e.get("event") == "tijdmachine"}
+        done = [(tm[e["id"]], e["R"]) for e in ev if e.get("event") == "afgesloten" and e.get("id") in tm]
+        if not done:
+            return "🕰 Tijdmachine (schaduw): nog geen afgesloten calls met voorspelling"
+        pos = [r for v, r in done if v > 0]
+        neg = [r for v, r in done if v <= 0]
+        f = lambda x: f"{sum(x) / len(x):+.2f}R (n={len(x)})" if x else "-"
+        return f"🕰 Tijdmachine (schaduw, {len(done)}/30 calls): verwacht > 0 → echt {f(pos)} | ≤ 0 → echt {f(neg)}"
+
     def _open_risk_eur(self):
         """Risico van ALLE open Harvey-trades op dit account (alle groepen), als ze allemaal hun stop raken."""
         m = self.mt5
@@ -379,6 +438,7 @@ class Copier:
         min_dist = (info.trade_stops_level + 1) * info.point
         plan = [(i, tp) for i, tp in enumerate(call["tps"][:MAX_PARTS]) if d * (tp - price) > min_dist]
         skipped_parts = [i + 1 for i, tp in enumerate(call["tps"][:MAX_PARTS]) if d * (tp - price) <= min_dist]
+        eq, r_call, r_open = 0, 0.0, 0.0
         if plan:  # 07-12-2026 "ZIT UIT": zelfs het kleinste lot zou te veel riskeren -> overslaan
             eq = getattr(m.account_info(), "equity", 0) or 0
             r_call = self._risk_eur(d, price, call["sl"], len(plan))
@@ -409,9 +469,15 @@ class Copier:
                                tickets=tickets, be_done=False, closed=False, risk_eur=risk)
         tp_txt = " / ".join(f"{tp:g}" for tp in call["tps"][:MAX_PARTS])
         extra = f"\n(TP{', TP'.join(map(str, skipped_parts))} al voorbij: niet geopend)" if skipped_parts else ""
+        open_tps = [call["tps"][t["tp_nr"] - 1] for t in tickets]
+        controle = self._controle_tekst(d, entry, call["sl"], open_tps, eq, risk, r_open)
+        tm = self._tijdmachine(mid, d, entry, call["sl"], open_tps)
+        if tm:
+            self.calls[mid]["tm_ev"] = tm["ev"]
         self.notify(f"{'🟢 BUY' if d == 1 else '🔴 SELL'} XAUUSD — Harvey kopieert\n"
                     f"Instap {entry:.2f} (gepost {call['entry']:g})\nSL {call['sl']:g}\nTP {tp_txt}\n"
-                    f"{len(tickets)} × {LOTS_PER_PART} lot — risico ≈ {self._eur(risk)[1:]}{extra}")
+                    f"{len(tickets)} × {LOTS_PER_PART} lot — risico ≈ {self._eur(risk)[1:]}{extra}\n\n{controle}"
+                    + (f"\n{__import__('tijdmachine').tekst(tm)}" if TIJDMACHINE else ""))
         self._save()
         jlog("uitgevoerd", id=mid, dir=d, gepost=call["entry"], instap=entry, sl=call["sl"], tps=call["tps"],
              delen=[t["tp_nr"] for t in tickets], overgeslagen_delen=skipped_parts)
@@ -693,8 +759,9 @@ class Copier:
                               f"winst-calls {sum(r > 0 for r in g['R']) / k * 100:.0f}%")
                 else:
                     extra += f"\n\n🏆 {g['naam']}: nog geen afgesloten calls."
+                extra += "\n" + self._tm_schaduw(g["ev"])
             if not n:
-                return "🏆 Nog geen afgesloten calls." + extra
+                return "🏆 Nog geen afgesloten calls.\n" + self._tm_schaduw(ev) + extra
             verdict = ("nog te vroeg" if n < 100 else
                        "WINSTGEVEND gebleken" if mean > 0 and t >= 2 else "NIET winstgevend gebleken")
             return (f"🏆 Scorebord {GROUP} (demo, {LOTS_PER_PART:g} lot per deel)\n"
@@ -703,7 +770,7 @@ class Copier:
                     f"Winst-calls: {sum(e['R'] > 0 for e in done) / n * 100:.0f}% | "
                     f"beste {self._eur(max(e['eur'] for e in done))}, slechtste {self._eur(min(e['eur'] for e in done))}\n"
                     f"Gewiste calls door de groep: {len({i for e in ev if e['event'] == 'gewist' for i in e['ids']} & {e['id'] for e in ev if e['event'] == 'uitgevoerd'})}\n"
-                    f"Oordeel: {verdict}" + extra)
+                    f"Oordeel: {verdict}\n{self._tm_schaduw(ev)}" + extra)
         if word == "/pauze":
             open(PAUSE_FLAG, "w").close()
             self.paused = True

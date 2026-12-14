@@ -31,4 +31,6 @@ python tools/replay_ab.py OUD NIEUW live_log.jsonl live_log_goldfx.jsonl:goldfx 
 - **Engine-status** per groep in `/status`: KIJKT / IN TRADE / PAUZE / NIEUWSPAUZE / DAGSTOP, plus 30 dagen-cijfers.
 - **ZIT UIT**: call met > 2,5% risico, of samen met de open trades > 6%, wordt overgeslagen.
 - **Nieuwspauze**: geen nieuwe calls 30 min voor/na zwaar USD-nieuws (ForexFactory-kalender); overgeslagen calls worden gelogd.
+- **Tijdmachine** (sinds 14-12-2026): bij elke gekopieerde call 10.000 replays van de volgende 24 u uit de eigen M5-koersen van goud → kans TP1/stop eerst en verwachte R in de melding. Alleen info (schaduwtest in `/score`), geen filter. Historische test: `python tools/tijdmachine_test.py berichten.json berichten_goldfx.json XAUUSD_M5.csv.gz`.
+- **Controle-checklist** in elke melding: stop, risico %, totaal %, nieuws, ruimte tot dagstop, R:R.
 - Ideeën en hun uitkomst: [`docs/IDEEEN.md`](docs/IDEEEN.md).
