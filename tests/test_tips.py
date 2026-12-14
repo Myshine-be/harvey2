@@ -52,7 +52,7 @@ N3.ververs(forceer=True)
 ok("zonder kalender: nooit pauze (Harvey kopieert gewoon)", N3.pauze(NU) is None)
 
 # ---- nieuwspauze in de copier
-m.LOGIN[0] = 113887651
+m.LOGIN[0] = 117155680
 cp = C.Copier(m, notify=lambda t: None); cp.connect()
 CALL = "XAUUSD ENTRY: SELL 4206 Limit 4209\n\nSTOP LOSS: 4216\n\nTP1: 4203:00\nTP2: 4200:00\nTP3: 4197:00"
 msg = lambda i, t=CALL: dict(id=i, date="2026-12-04T13:20:00+00:00", edit_date=None, text=t)

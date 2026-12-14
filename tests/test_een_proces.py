@@ -11,7 +11,7 @@ shutil.copy(os.path.join(REPO, "instance_goldfx.txt"), T)
 for k in ("STATE", "LOG_JSONL", "PAUSE_FLAG"):
     C._DEFAULTS[k] = os.path.join(T, "telegram" if k == "LOG_JSONL" else "", os.path.basename(C._DEFAULTS[k]))
 C._DEFAULTS["MELDING_CFG"] = os.path.join(T, "melding_config.txt")
-m.LOGIN[0] = 113887651
+m.LOGIN[0] = 117155680
 
 class FakeNotifier:
     made = []

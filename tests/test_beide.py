@@ -10,7 +10,7 @@ T = tempfile.mkdtemp(); os.makedirs(os.path.join(T, "telegram"))
 import shutil; shutil.copy(os.path.join(REPO, "instance_goldfx.txt"), T); C.HERE = T
 C.configure("goldfx")
 ok("GOLD FX: zelfde account als Harvey 1, eigen magic, 0,01 lot",
-   (C.EXPECT_LOGIN, C.MAGIC, C.LOTS_PER_PART, C.GROUP) == (113887651, 202612, 0.01, "GOLD FX TRADER"))
+   (C.EXPECT_LOGIN, C.MAGIC, C.LOTS_PER_PART, C.GROUP) == (117155680, 202612, 0.01, "GOLD FX TRADER"))
 ok("GOLD FX: zelfde MT5 als Harvey 1", C.MT5_PATH == "C:\\Program Files\\MetaTrader 5\\terminal64.exe")
 ok("GOLD FX: meldingen via de bot van Harvey 1, maar luistert NIET naar commando's",
    C.MELDING_CFG.endswith(os.sep + "melding_config.txt") and C.COMMANDS is False)
@@ -24,7 +24,7 @@ import time
 n = N.Notifier(token="x" * 30, chat_id="42", opener=opener, listen=False); n("hallo"); time.sleep(0.5)
 ok("listen=False: verstuurt wel, haalt geen commando's op", "sendMessage" in calls and "getUpdates" not in calls)
 # goldfx: een niet-herkende 'GOLD BUY NOW'-tekst geeft GEEN VIP-melding (VIP-meekijken is enkel voor Harvey 1)
-m.LOGIN[0] = 113887651
+m.LOGIN[0] = 117155680
 MSGS = []; cp = C.Copier(m, notify=MSGS.append); cp.connect()
 r = cp.on_new(dict(id=1, date="2026-10-26T10:00:00+00:00", edit_date=None, text="#GOLD_BUY NOW 4000/4003\nTP¹ : 4005\nSTOP LOSS : zie VIP"))
 ok(f"GOLD FX: geen VIP-meldingen ({r})", r is None and not MSGS)
