@@ -1,0 +1,11 @@
+# Harvey ZELF — 15-12-2026: Harvey handelt zelfstandig (zelf.py), zonder signaalgroep. Alleen DEMO.
+# Start: START_HARVEY_ZELF.bat  (= python copier.py zelf)
+modus=zelf
+group=HARVEY ZELF — Flexx-zones H1
+lots=0.01
+magic=202621
+label=[ZELF]
+mt5_path=C:\Program Files\MetaTrader 5\terminal64.exe
+login=117155680
+melding=melding_config.txt
+commandos=aan

@@ -40,8 +40,11 @@ def history_deals_get(*a, position=None):
     return [d for d in DEALS if d.position == position]
 
 
+FAIL_RETCODE = [None]   # 15-12-2026: zet bv. op 10027 (Algo Trading uit) om geweigerde orders te testen
 def order_send(req):
     SENT.append(req)
+    if FAIL_RETCODE[0] and req["action"] == TRADE_ACTION_DEAL and "position" not in req:
+        return types.SimpleNamespace(retcode=FAIL_RETCODE[0], order=0, price=0)
     if req["action"] == TRADE_ACTION_SLTP:
         p = POS[req["position"]]
         p.sl = req["sl"]
@@ -76,6 +79,11 @@ def move(bid):
 # 14-12-2026: koershistoriek voor de Tijdmachine (tests zetten RATES[0] op een numpy-structured array)
 TIMEFRAME_M5 = 5
 RATES = [None]
+TIMEFRAME_H1 = 16385
+RATES_TF = {}   # 15-12-2026: per timeframe (zelf-modus gebruikt H1); anders RATES[0]
 def copy_rates_from_pos(symbol, timeframe, start, count):
-    r = RATES[0]
-    return None if r is None else r[-count:]
+    r = RATES_TF.get(timeframe, RATES[0])
+    if r is None:
+        return None
+    end = len(r) - start
+    return r[max(0, end - count):end]

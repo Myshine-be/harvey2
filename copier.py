@@ -64,6 +64,7 @@ LABEL = ""                 # voorvoegsel in meldingen, bv. "[Harvey 2] "
 LOGFILE = os.path.join(HERE, "kopieerbot.log")
 SESSION = os.path.join(HERE, "harvey_telegram")
 MELDING_CFG = os.path.join(HERE, "melding_config.txt")
+MODUS = "kopie"            # "kopie" = Telegram-groep kopiëren, "zelf" = Harvey handelt zelfstandig (zelf.py)
 COMMANDS = True            # luistert deze Harvey naar /commando's? (maar één Harvey per bot mag luisteren)
 
 
@@ -80,7 +81,7 @@ def _read_kv(path):
 def configure(name):
     """Laadt instance_<name>.txt (sleutel=waarde) en zet de instellingen van deze Harvey."""
     global INSTANCE, GROUP, LOTS_PER_PART, MAGIC, LOG_JSONL, STATE, PAUSE_FLAG, MT5_PATH, EXPECT_LOGIN, LABEL
-    global LOGFILE, SESSION, MELDING_CFG, COMMANDS, parse
+    global LOGFILE, SESSION, MELDING_CFG, COMMANDS, MODUS, parse
     _use(_DEFAULTS)  # 28-10-2026: elke instantie start van de standaard (Harvey 1), niet van de vorige
     cfg = {}
     path = os.path.join(HERE, f"instance_{name}.txt")
@@ -109,6 +110,7 @@ def configure(name):
     # 26-10-2026: "melding=melding_config.txt" = dezelfde bot als Harvey 1 gebruiken; dan "commandos=uit"
     MELDING_CFG = os.path.join(HERE, cfg.get("melding") or f"melding_config_{name}.txt")
     COMMANDS = cfg.get("commandos", "aan").lower() != "uit"
+    MODUS = cfg.get("modus", "kopie").lower()  # 15-12-2026: "zelf" = zelfstandig handelen (zelf.py)
     if cfg.get("parser") == "goldfx":
         parse = parse_goldfx_live
     return cfg
@@ -118,7 +120,7 @@ def configure(name):
 # sessie werkte niet: Telegram stuurt de updates van één login maar naar één verbinding -> Harvey 1 was doof.
 # Elke instantie = een "profiel" (de instellingen hierboven); alles draait in één asyncio-draad en wisselt
 # het profiel vóór elke aanroep (profiel()).
-_KEYS = ("INSTANCE", "GROUP", "LOTS_PER_PART", "MAGIC", "LOG_JSONL", "STATE", "PAUSE_FLAG", "MT5_PATH",
+_KEYS = ("MODUS", "INSTANCE", "GROUP", "LOTS_PER_PART", "MAGIC", "LOG_JSONL", "STATE", "PAUSE_FLAG", "MT5_PATH",
          "EXPECT_LOGIN", "LABEL", "LOGFILE", "SESSION", "MELDING_CFG", "COMMANDS", "parse")
 
 
@@ -459,6 +461,10 @@ class Copier:
             res = m.order_send(req)
             if res is None or res.retcode != m.TRADE_RETCODE_DONE:
                 log.warning(f"call {mid} TP{i + 1}: order mislukt ({res.retcode if res else m.last_error()})")
+                if res is not None and res.retcode == 10027 and not getattr(self, "_algo_gemeld", False):
+                    self._algo_gemeld = True  # 15-12-2026: MT5 weigerde alles omdat Algo Trading uit stond
+                    self.notify("⛔ MT5 weigert de order: **Algo Trading staat UIT**.\n"
+                                "Klik in MT5 bovenaan op 'Algo Trading' (groen = aan). Zonder dat kan Harvey niets openen.")
                 continue
             tickets.append(dict(tp_nr=i + 1, ticket=res.order, price=res.price))
         if not tickets:
@@ -474,8 +480,9 @@ class Copier:
         tm = self._tijdmachine(mid, d, entry, call["sl"], open_tps)
         if tm:
             self.calls[mid]["tm_ev"] = tm["ev"]
-        self.notify(f"{'🟢 BUY' if d == 1 else '🔴 SELL'} XAUUSD — Harvey kopieert\n"
-                    f"Instap {entry:.2f} (gepost {call['entry']:g})\nSL {call['sl']:g}\nTP {tp_txt}\n"
+        self.notify(f"{'🟢 BUY' if d == 1 else '🔴 SELL'} XAUUSD — "
+                    f"{'Harvey handelt ZELF' if MODUS == 'zelf' else 'Harvey kopieert'}\n"
+                    f"Instap {entry:.2f} ({'limiet' if MODUS == 'zelf' else 'gepost'} {call['entry']:g})\nSL {call['sl']:g}\nTP {tp_txt}\n"
                     f"{len(tickets)} × {LOTS_PER_PART} lot — risico ≈ {self._eur(risk)[1:]}{extra}\n\n{controle}"
                     + (f"\n{__import__('tijdmachine').tekst(tm)}" if TIJDMACHINE else ""))
         self._save()
@@ -658,8 +665,11 @@ class Copier:
         """07-12-2026: één woord per groep ("engine"), zoals de status van een succesvolle bot."""
         if paused:
             return "⏸ PAUZE"
+        extra = self.woord_extra() if hasattr(self, "woord_extra") else None
         if n_open:
             return f"📈 IN TRADE ({n_open} call{'s' if n_open > 1 else ''}, zwevend {self._eur(zwevend)})"
+        if extra:
+            return extra
         ev = NIEUWS.pauze() if (NEWS_PAUSE and NIEUWS) else None
         if ev:
             return f"📰 NIEUWSPAUZE ({NIEUWS.kort(ev)})"
@@ -693,7 +703,8 @@ class Copier:
                      f"Demo-saldo €{acc.balance:,.2f} | equity €{acc.equity:,.2f}".replace(",", " ").replace(".", ","),
                      "",
                      f"— {GROUP} — {self._engine_woord(self.paused, n_open, zw)}",
-                     f"Laatste bericht van de groep: {self._geleden(self.last_msg)}",
+                     (f"Laatste nieuwe 1-uurbar: {self._geleden(self.last_msg)}" if MODUS == "zelf" else
+                      f"Laatste bericht van de groep: {self._geleden(self.last_msg)}"),
                      f"Vandaag: Harvey {self._eur(pnl)}",
                      f"  calls uitgevoerd {sum(e['event'] == 'uitgevoerd' for e in today)}, "
                      f"afgesloten {sum(e['event'] == 'afgesloten' for e in today)}, "
@@ -906,7 +917,11 @@ def maak_copiers(mt5, names, Notifier):
             def notify(text, nb=nb, lab=lab):
                 nb(lab + text)
             notify.commands = nb.commands if COMMANDS else queue.Queue()
-            cp = Copier(mt5, notify=notify)
+            if MODUS == "zelf":
+                from zelf import maak_engine
+                cp = maak_engine(Copier)(mt5, notify=notify)
+            else:
+                cp = Copier(mt5, notify=notify)
             cp.connect()
             out.append(dict(s=s, cp=cp, notify=notify, st={"last_err": 0, "down": False}))
     return out
@@ -937,12 +952,25 @@ async def run():
     log.info("nieuwskalender: " + (f"NIET bereikbaar ({fout})" if fout else
                                    f"{len(NIEUWS.events)} zware USD-cijfers deze week"))
     items = maak_copiers(mt5, names, Notifier)
-    api_id, api_hash = read_cfg()
-    # Eén Telegram-login (die van het eerste profiel). Een ontbrekende sessie = nieuw inloggen (code via Telegram);
-    # NOOIT een sessie kopiëren: één login op twee verbindingen -> één van beide krijgt geen berichten.
-    client = TelegramClient(SESSION, api_id, api_hash)
-    await client.start()
-    dialogs = [d async for d in client.iter_dialogs()]
+    # 15-12-2026: profielen met modus=zelf hebben geen Telegram-groep (en dus geen Telegram-login) nodig
+    zelf_items = [it for it in items if it["s"]["MODUS"] == "zelf"]
+    groep_items = [it for it in items if it["s"]["MODUS"] != "zelf"]
+    for it in zelf_items:
+        with profiel(it["s"]):
+            from zelf import STRATEGIE
+            log.info(f"Harvey ZELF gestart: strategie {STRATEGIE}, magic {MAGIC}, {LOTS_PER_PART:g} lot per trade. "
+                     "Stoppen: Ctrl+C.")
+            it["notify"](f"🤖 Harvey ZELF gestart — handelt zelfstandig (DEMO)\nStrategie: {STRATEGIE}\nBuild {BUILD}"
+                         f"{'' if bestanden_ok else chr(10) + '⚠️ Bestanden wijken af van de build: ' + '; '.join(afwijkingen)}"
+                         f"{chr(10) + 'Stuur /help voor de commando' + chr(39) + 's.' if COMMANDS else ''}")
+    client, dialogs = None, []
+    if groep_items:
+        api_id, api_hash = read_cfg()
+        # Eén Telegram-login (die van het eerste profiel). Een ontbrekende sessie = nieuw inloggen (code via Telegram);
+        # NOOIT een sessie kopiëren: één login op twee verbindingen -> één van beide krijgt geen berichten.
+        client = TelegramClient(SESSION, api_id, api_hash)
+        await client.start()
+        dialogs = [d async for d in client.iter_dialogs()]
 
     def koppel(it):
         with profiel(it["s"]):
@@ -981,7 +1009,7 @@ async def run():
                 cp.on_delete(ev.deleted_ids)
         return True
 
-    items = [it for it in items if koppel(it)]
+    items = zelf_items + [it for it in groep_items if koppel(it)]
     if not items:
         raise SystemExit("Geen enkele groep gevonden in Telegram: Harvey heeft niets om te kopiëren.")
 
@@ -992,6 +1020,9 @@ async def run():
                     beheer_ronde(it["cp"], mt5, it["notify"], it["st"])
             await asyncio.sleep(3)
 
+    if client is None:     # alleen zelf-modus: geen Telegram-groepen
+        await beheer()
+        return
     asyncio.get_running_loop().create_task(beheer())
     await client.run_until_disconnected()
 

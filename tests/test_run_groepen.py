@@ -38,4 +38,25 @@ try:
 except SystemExit as e:
     fout = str(e)
 ok(f"geen enkele groep -> duidelijke stop ({fout})", fout and "Geen enkele groep" in fout)
+# 15-12-2026: zelf-modus: geen Telegram-groep en geen Telegram-login nodig, Harvey blijft draaien
+shutil.copy(os.path.join(REPO, "instance_zelf.txt"), T)
+SENT.clear(); telethon.HANDLERS.clear()
+gestart = []
+orig_client = telethon.TelegramClient
+class GeenClient(orig_client):
+    def __init__(self, *a, **k):
+        gestart.append(1); super().__init__(*a, **k)
+telethon.TelegramClient = GeenClient
+sys.argv = ["copier.py", "zelf"]
+async def kort():
+    try:
+        await asyncio.wait_for(C.run(), timeout=2)
+        return "gestopt"
+    except asyncio.TimeoutError:
+        return "draait"
+r = asyncio.run(kort())
+telethon.TelegramClient = orig_client
+ok(f"zelf-modus draait door ({r})", r == "draait")
+ok("zelf-modus: geen Telegram-login gestart", not gestart)
+ok("zelf-modus: startmelding met strategie en build", any(t.startswith("[ZELF] 🤖 Harvey ZELF gestart") and "Flexx-zones H1" in t for t in SENT))
 print("ALLES OK")

@@ -1,17 +1,20 @@
 {
- "build": "c011031ad8",
+ "build": "77c7243570",
  "files": {
   "START_HARVEY_BEIDE.bat": "1fb84c4aecf9a4e5ffc5c240145fceba112a5442e85c74bc72d97e1e3226d6b2",
+  "START_HARVEY_ZELF.bat": "37c99518dc82b8962431f785cb240b05008ae1ccb856d48410dfea711b1cb74b",
   "START_KOPIEERBOT.bat": "aa772d6c96a65143efa65e8f76d7acd5357befe7f087febb0b3233e64d705a65",
   "audit_goldfx.py": "fdf567b1d67c5ce4bfede3c2bc243ac86b7f4514bc171f93f8905602ff2520d4",
   "audit_signals.py": "99fb1ec0d9735856a5ae8a3ef5ec1a27aeec406aa9423c724ca5069e02b262e6",
   "be_varianten.py": "10c0ff61801376f98d671913c0a8e95ed12387455d27e3532def035b47a0b66c",
-  "bewijs.py": "a660471d21ff30487558d1446e832a80f7d475dda69fd0ead3abe3f4750f7a56",
-  "copier.py": "930af2620ff43ee72e47d820ffa539dc6b48ec49ea886224cbe428f982cfb17e",
+  "bewijs.py": "27d76158bed7bf7b710206c16b79116e25c5ccb7dd558bff01a5ad897c1962ab",
+  "copier.py": "8a77e493983855331fe61177c9867b4a65b254dcc77c1dc4f285a7e7d0911507",
   "instance_goldfx.txt": "b520692ad85e4fc28be75ddaf070cae02dcfe136e918a262d8d24d7551c69c34",
   "instance_harvey1.txt": "d326232843f0ea4612ff671d7ded96681f4ebd9a30e141de5bb599218ab14fea",
+  "instance_zelf.txt": "c6b227994e944754f781f4835c30e224c19177d603107380640bc428f0ba3b22",
   "nieuws.py": "96e83f85adaa1e6d33ccd5d5effecb47ff85be87484c25f577765b51dc7519db",
   "notify.py": "86fff461bb02d620deea6e1f33e8a8955278a899792415dd2eebd6713671ac06",
-  "tijdmachine.py": "876becaa74ab4a91c677545638c5227950f6248e5a6fc090874868c35de5ad40"
+  "tijdmachine.py": "876becaa74ab4a91c677545638c5227950f6248e5a6fc090874868c35de5ad40",
+  "zelf.py": "318a7ed2d92e2ddcc3cc0beac2fdbbfac72961a2ea79a8840651a90b072e141b"
  }
 }

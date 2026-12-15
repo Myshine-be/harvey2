@@ -54,6 +54,7 @@ Lees **eerst `docs/HANDOVER.md`**: daar staat wat Harvey is, wat al getest is en
 15. Een groep wist zijn verliezers. Alleen eigen live logging telt als bewijs.
 16. Een test die slaagt op de geschiedenis van een groep die verliezers wist, is nog geen bewijs. Eerst live in schaduw (loggen, niet filteren), en pas na het vooraf vastgelegde aantal live calls beslissen (Tijdmachine, 14-12).
 17. Een limietinstap in een bar: tel in die bar nooit het doel, alleen de stop. De top of bodem van die bar kan VÓÓR de instap gevallen zijn. Deze vooruitkijkfout maakte van een gezakte strategie een "winnaar" met t 3,6 (Flexx-zones, 14-12). Controleer elke backtest hierop vóór je de kluis opent.
+18. Een backtest moet dezelfde toestandsmachine gebruiken als de live bot (zelfde detector, zelfde "bezet"-regels, zelfde timeout). Flexx-zones v2 zakte van +0,04R naar −0,10R toen de backtest causaal werd, en een setup kon in de oude versie achteraf "weten" dat een eerdere order niet zou vullen. Daarom zelf.py: één FlexxDetector voor backtest en live, plus tests/test_zelf.py (live = backtest).
 
 ## Laptop van Mo
 - Harvey draait op Windows in `C:\Users\alibo\Documents\harvey2` (zelfde platte mapindeling als deze repo).

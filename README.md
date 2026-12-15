@@ -12,6 +12,7 @@ Harvey leest een Telegram-signaalgroep mee en kopieert elke goud-call automatisc
 pip install MetaTrader5 telethon pandas numpy
 START_HARVEY_BEIDE.bat      # SMC ANALYSIS GOLD + GOLD FX TRADER in één proces, één Telegram-login (aanrader)
 START_KOPIEERBOT.bat        # alleen SMC ANALYSIS GOLD
+START_HARVEY_ZELF.bat       # Harvey handelt ZELF (zelf.py, Flexx-zones H1), geen Telegram-groep nodig — demo-proef sinds 15-12-2026
 ```
 Eerst invullen (staan niet in git): `telegram_config.txt` (api_id/api_hash van my.telegram.org) en `melding_config.txt` (bot-token). Gebruik de `*.example.txt`-sjablonen.
 
