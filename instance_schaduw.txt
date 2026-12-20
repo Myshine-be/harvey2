@@ -1,0 +1,12 @@
+# Harvey SCHADUW — 20-12-2026: forward test. Alle strategieën (dag: 62 regels op 22 markten, uur: 239 regels op
+# goud/EURUSD/GBPUSD/USDJPY) live meedraaien, ZONDER orders. Kandidaten na >= 30 live trades met t >= 2,5.
+# Start: START_HARVEY.bat (= python copier.py schaduw)
+modus=schaduw
+group=HARVEY FORWARD TEST
+lots=0.01
+magic=202630
+label=[SCHADUW]
+mt5_path=C:\Program Files\MetaTrader 5\terminal64.exe
+login=117155680
+melding=melding_config.txt
+commandos=aan

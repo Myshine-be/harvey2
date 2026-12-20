@@ -80,6 +80,7 @@ def move(bid):
 TIMEFRAME_M5 = 5
 RATES = [None]
 TIMEFRAME_H1 = 16385
+TIMEFRAME_D1 = 16408
 RATES_TF = {}   # 15-12-2026: per timeframe (zelf-modus gebruikt H1); anders RATES[0]
 def copy_rates_from_pos(symbol, timeframe, start, count):
     r = RATES_TF.get(timeframe, RATES[0])

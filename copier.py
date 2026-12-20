@@ -736,6 +736,8 @@ class Copier:
                       ("📰 Nieuwskalender: " + ("niet bereikbaar" if (NIEUWS and NIEUWS.fout) else "geen zwaar nieuws gepland")),
                       f"🔖 Build {BUILD}"]
             return "\n".join(lines)
+        if word == "/schaduw":
+            return SCHADUW.rapport() if SCHADUW else "🔭 De forward test draait niet (start Harvey met START_HARVEY.bat)."
         if word == "/versie":
             import bewijs
             ok, fout = bewijs.controleer(HERE)
@@ -813,6 +815,7 @@ class Copier:
                 "/hervat — weer kopiëren\n"
                 "/sluitalles — alle open trades nu sluiten (vraagt bevestiging)\n"
                 "/versie — welke build draait er (bewijs)\n"
+                "/schaduw — klassement van de forward test (alle strategieën, alle markten)\n"
                 "/help — dit overzicht")
 
 
@@ -897,6 +900,26 @@ def controles(cp, mt5, notify, state, nu=None):
             state["nieuws_fout"] = False
 
 
+class SchaduwEngine(Copier):
+    """Profiel modus=schaduw: Harvey's forward test (schaduw.py). Plaatst geen orders; meldt kandidaten."""
+
+    def __init__(self, mt5, notify=print):
+        super().__init__(mt5, notify=notify)
+        global SCHADUW
+        from schaduw import Schaduw
+        SCHADUW = self.schaduw = Schaduw(mt5, notify, HERE, log=log.info)
+        self.last_msg = time.time()
+
+    def tick(self):
+        super().tick()
+        self.schaduw.tick()
+        if any(self.schaduw.laatst.values()):
+            self.last_msg = time.time()
+
+
+SCHADUW = None
+
+
 def maak_copiers(mt5, names, Notifier):
     """Zet per instantie (profiel) een Copier op met eigen bestanden, magic en meldingen.
     Eén Notifier per bot-config; alleen een profiel met commandos=aan krijgt de /commando's."""
@@ -920,6 +943,8 @@ def maak_copiers(mt5, names, Notifier):
             if MODUS == "zelf":
                 from zelf import maak_engine
                 cp = maak_engine(Copier)(mt5, notify=notify)
+            elif MODUS == "schaduw":  # 20-12-2026: forward test van alle strategieën op alle markten (geen orders)
+                cp = SchaduwEngine(mt5, notify=notify)
             else:
                 cp = Copier(mt5, notify=notify)
             cp.connect()
@@ -953,10 +978,18 @@ async def run():
                                    f"{len(NIEUWS.events)} zware USD-cijfers deze week"))
     items = maak_copiers(mt5, names, Notifier)
     # 15-12-2026: profielen met modus=zelf hebben geen Telegram-groep (en dus geen Telegram-login) nodig
-    zelf_items = [it for it in items if it["s"]["MODUS"] == "zelf"]
-    groep_items = [it for it in items if it["s"]["MODUS"] != "zelf"]
+    zelf_items = [it for it in items if it["s"]["MODUS"] in ("zelf", "schaduw")]
+    groep_items = [it for it in items if it["s"]["MODUS"] not in ("zelf", "schaduw")]
     for it in zelf_items:
         with profiel(it["s"]):
+            if MODUS == "schaduw":
+                from schaduw import MARKTEN_D1, MARKTEN_H1
+                log.info(f"Harvey SCHADUW gestart: forward test op {len(MARKTEN_D1)} markten (dag) + "
+                         f"{len(MARKTEN_H1)} (uur). Geen orders.")
+                it["notify"](f"🔭 Harvey forward test gestart\nAlle strategieën live op {len(MARKTEN_D1)} markten "
+                             f"(forex, goud, zilver, olie, indexen), zonder geld.\nElke zondag het klassement; "
+                             f"/schaduw voor de stand.\nBuild {BUILD}")
+                continue
             from zelf import STRATEGIE
             log.info(f"Harvey ZELF gestart: strategie {STRATEGIE}, magic {MAGIC}, {LOTS_PER_PART:g} lot per trade. "
                      "Stoppen: Ctrl+C.")
