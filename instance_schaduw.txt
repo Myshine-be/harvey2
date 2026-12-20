@@ -1,5 +1,5 @@
 # Harvey SCHADUW — 20-12-2026: forward test. Alle strategieën (dag: 62 regels op 22 markten, uur: 239 regels op
-# goud/EURUSD/GBPUSD/USDJPY) live meedraaien, ZONDER orders. Kandidaten na >= 30 live trades met t >= 2,5.
+# goud/EURUSD/GBPUSD/USDJPY) live meedraaien. Kandidaat na >= 30 live trades met t >= 2,5 -> trade Harvey ZELF (demo).
 # Start: START_HARVEY.bat (= python copier.py schaduw)
 modus=schaduw
 group=HARVEY FORWARD TEST

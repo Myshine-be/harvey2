@@ -1,7 +1,7 @@
 {
- "build": "ac2765bbbf",
+ "build": "82eef76730",
  "files": {
-  "START_HARVEY.bat": "894f28d0ee06c1cac4cb150ef67cbd8766b2364f52e0153bf71b4305efce0fcd",
+  "START_HARVEY.bat": "5b4b4d570e0fbbfb7cb86151509c57e75945201d54de4777f91d75a4eb82c4dd",
   "START_HARVEY_BEIDE.bat": "1fb84c4aecf9a4e5ffc5c240145fceba112a5442e85c74bc72d97e1e3226d6b2",
   "START_HARVEY_ZELF.bat": "37c99518dc82b8962431f785cb240b05008ae1ccb856d48410dfea711b1cb74b",
   "START_KOPIEERBOT.bat": "aa772d6c96a65143efa65e8f76d7acd5357befe7f087febb0b3233e64d705a65",
@@ -9,16 +9,16 @@
   "audit_signals.py": "99fb1ec0d9735856a5ae8a3ef5ec1a27aeec406aa9423c724ca5069e02b262e6",
   "be_varianten.py": "10c0ff61801376f98d671913c0a8e95ed12387455d27e3532def035b47a0b66c",
   "bewijs.py": "ad1b9286cab3ebe5413214f017522e4b560706366b7623df7a5498208a608b7c",
-  "copier.py": "9b9567f46720170584d51fd4bd7c904304c9f08e411de54f8be4e840076e865b",
+  "copier.py": "f4781e7ccc798135a9ce2bd003beaca340e274392e4c6054adda0497bfd4153d",
   "instance_goldfx.txt": "b520692ad85e4fc28be75ddaf070cae02dcfe136e918a262d8d24d7551c69c34",
   "instance_harvey1.txt": "d326232843f0ea4612ff671d7ded96681f4ebd9a30e141de5bb599218ab14fea",
-  "instance_schaduw.txt": "130dd154ce73c82a40d5236c3b78c9883a60d905cfc3deadb7664a1f1f227ecc",
+  "instance_schaduw.txt": "fc705ba33752565cac05a292eac816a5ceb2f0a24a7b57e09e8dd881ff180dbc",
   "instance_zelf.txt": "c6b227994e944754f781f4835c30e224c19177d603107380640bc428f0ba3b22",
   "nieuws.py": "96e83f85adaa1e6d33ccd5d5effecb47ff85be87484c25f577765b51dc7519db",
   "notify.py": "86fff461bb02d620deea6e1f33e8a8955278a899792415dd2eebd6713671ac06",
   "research/fabriek.py": "ba109cd07501e38e79dd23cd41c5d529579fb8cbb613cc3392cc76ed51e4c124",
   "research/toernooi.py": "5a789eb3be1256d3448c7aec057bb40c652c807c2034e28a0e82c0de14f956bc",
-  "schaduw.py": "f27f1b58a4f7c9044defe10e6820f715e36d87af6eac369d1838a5bbd7defcb2",
+  "schaduw.py": "8fe598d5c396414dcadb090c4343b24d570849ed5e3b973382a7034f6c44bfe8",
   "tijdmachine.py": "876becaa74ab4a91c677545638c5227950f6248e5a6fc090874868c35de5ad40",
   "zelf.py": "318a7ed2d92e2ddcc3cc0beac2fdbbfac72961a2ea79a8840651a90b072e141b"
  }

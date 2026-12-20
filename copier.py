@@ -901,13 +901,13 @@ def controles(cp, mt5, notify, state, nu=None):
 
 
 class SchaduwEngine(Copier):
-    """Profiel modus=schaduw: Harvey's forward test (schaduw.py). Plaatst geen orders; meldt kandidaten."""
+    """Profiel modus=schaduw: Harvey's forward test (schaduw.py). Bewezen kandidaten trade hij zelf (alleen demo)."""
 
     def __init__(self, mt5, notify=print):
         super().__init__(mt5, notify=notify)
         global SCHADUW
         from schaduw import Schaduw
-        SCHADUW = self.schaduw = Schaduw(mt5, notify, HERE, log=log.info)
+        SCHADUW = self.schaduw = Schaduw(mt5, notify, HERE, log=log.info, magic=MAGIC, filling=self._filling)
         self.last_msg = time.time()
 
     def tick(self):
@@ -985,9 +985,10 @@ async def run():
             if MODUS == "schaduw":
                 from schaduw import MARKTEN_D1, MARKTEN_H1
                 log.info(f"Harvey SCHADUW gestart: forward test op {len(MARKTEN_D1)} markten (dag) + "
-                         f"{len(MARKTEN_H1)} (uur). Geen orders.")
+                         f"{len(MARKTEN_H1)} (uur). Bewezen kandidaten trade hij zelf (demo).")
                 it["notify"](f"🔭 Harvey forward test gestart\nAlle strategieën live op {len(MARKTEN_D1)} markten "
-                             f"(forex, goud, zilver, olie, indexen), zonder geld.\nElke zondag het klassement; "
+                             f"(forex, goud, zilver, olie, indexen).\nBewijst een regel zich live (>= 30 trades, t >= 2,5), "
+                             f"dan trade Harvey hem ZELF op demo.\nElke zondag het klassement; "
                              f"/schaduw voor de stand.\nBuild {BUILD}")
                 continue
             from zelf import STRATEGIE
