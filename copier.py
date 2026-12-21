@@ -915,6 +915,20 @@ class SchaduwEngine(Copier):
         self.schaduw.tick()
         if any(self.schaduw.laatst.values()):
             self.last_msg = time.time()
+        self._kluis()
+
+    def _kluis(self, nu=None):
+        """21-12-2026: Datakluis (kluis.py) elke nacht na 22:00 UTC (New Yorkse slot) bijwerken. Fail-open."""
+        nu = nu or datetime.now(timezone.utc)
+        dag = nu.date().isoformat()
+        if nu.hour < 22 or getattr(self, "kluis_dag", None) == dag:
+            return
+        self.kluis_dag = dag
+        try:
+            import kluis
+            self.notify(kluis.bijwerken(self.mt5, log=log.info, max_s_koersen=900))
+        except Exception as e:  # noqa: BLE001 — de kluis mag Harvey nooit stilleggen
+            log.warning(f"kluis bijwerken mislukt: {type(e).__name__}: {e}")
 
 
 SCHADUW = None
