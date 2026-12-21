@@ -15,8 +15,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Alles wat Harvey live gebruikt. Geen geheimen (configs met tokens, .session) en geen data.
-CODE = ["copier.py", "notify.py", "audit_signals.py", "audit_goldfx.py", "be_varianten.py", "nieuws.py", "bewijs.py", "tijdmachine.py", "zelf.py", "schaduw.py", "research/fabriek.py", "research/toernooi.py"]
-EXTRA = ["instance_schaduw.txt", "START_HARVEY.bat", "instance_goldfx.txt", "instance_harvey1.txt", "instance_zelf.txt", "START_HARVEY_ZELF.bat", "START_HARVEY_BEIDE.bat", "START_KOPIEERBOT.bat"]
+CODE = ["copier.py", "notify.py", "audit_signals.py", "audit_goldfx.py", "be_varianten.py", "nieuws.py", "bewijs.py", "tijdmachine.py", "zelf.py", "schaduw.py", "research/fabriek.py", "research/toernooi.py", "kluis.py"]
+EXTRA = ["KLUIS_VULLEN.bat", "instance_schaduw.txt", "START_HARVEY.bat", "instance_goldfx.txt", "instance_harvey1.txt", "instance_zelf.txt", "START_HARVEY_ZELF.bat", "START_HARVEY_BEIDE.bat", "START_KOPIEERBOT.bat"]
 MANIFEST = "MANIFEST.json"
 
 

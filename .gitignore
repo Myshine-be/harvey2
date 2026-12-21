@@ -28,3 +28,5 @@ __pycache__/
 *.bak[0-9]
 *.tmp
 !*.example.txt
+# --- 21-12-2026: Datakluis (groot, per computer) ---
+kluis/
