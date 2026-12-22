@@ -36,6 +36,11 @@ SYMBOLEN = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF"
             "USDMXN", "USDNOK", "USDSEK", "USDZAR", "USDSGD", "XAUUSD", "XAGUSD", "XPTUSD", "WTI", "BRENT",
             "US500", "US30", "USTEC", "DE40", "UK100", "JP225"]
 TFS = {"M5": "TIMEFRAME_M5", "H1": "TIMEFRAME_H1", "D1": "TIMEFRAME_D1"}
+# 22-12-2026: sommige markten heten bij de broker anders — eerste naam die de broker kent, wint
+ALIASSEN = {"BRENT": ["BRENT", "UKOIL", "XBRUSD", "BRN", "BRENTCash", "UKOUSD"],
+            "JP225": ["JP225", "JPN225", "NIKKEI", "NI225", "N225", "JP225Cash", "JPN225Cash"],
+            "WTI": ["WTI", "USOIL", "XTIUSD", "CL", "WTICash"], "UK100": ["UK100", "FTSE100", "UK100Cash"],
+            "USTEC": ["USTEC", "NAS100", "US100", "NDX100", "USTECCash"]}
 VANAF = datetime(2010, 1, 1, tzinfo=timezone.utc)
 
 # FRED (geen sleutel nodig): kortetermijn-/beleidsrente per munt
@@ -82,10 +87,18 @@ def verbind(pad=None):
     return db
 
 
-def _haal(url, timeout=30):
-    req = urllib.request.Request(url, headers={"User-Agent": "Harvey/1.0 (research)"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+def _haal(url, timeout=30, pogingen=3):
+    """22-12-2026: FRED gaf timeouts/verbroken verbindingen -> browser-User-Agent, langere timeout, 3 pogingen."""
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Harvey/1.0",
+                                               "Accept": "text/csv,application/json,*/*"})
+    for p in range(pogingen):
+        try:
+            with urllib.request.urlopen(req, timeout=max(timeout, 60)) as r:
+                return r.read()
+        except Exception:  # noqa: BLE001
+            if p == pogingen - 1:
+                raise
+            time.sleep(5 * (p + 1))
 
 
 def _log(db, bron, rijen, fout="", log=print):
@@ -95,13 +108,29 @@ def _log(db, bron, rijen, fout="", log=print):
 
 
 # ---------------------------------------------------------------- MT5-koersen
+def broker_naam(mt5, sym):
+    """Naam waaronder de broker deze markt kent (kluis bewaart altijd onder de vaste kluisnaam)."""
+    for kand in ALIASSEN.get(sym, [sym]):
+        if mt5.symbol_select(kand, True):
+            return kand
+    try:  # laatste kans: zoek in alle symbolen van de broker (hoofdletterongevoelig)
+        alles = {s.name.upper(): s.name for s in (mt5.symbols_get() or [])}
+        for kand in ALIASSEN.get(sym, [sym]):
+            if kand.upper() in alles and mt5.symbol_select(alles[kand.upper()], True):
+                return alles[kand.upper()]
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 def koersen(db, mt5, symbolen=SYMBOLEN, tfs=TFS, vanaf=VANAF, log=print, max_s=None):
     """Haalt per markt/tijdvak alles na de laatste opgeslagen bar (of vanaf `vanaf`), in stukken van een jaar."""
     t_start = time.time()
     totaal = 0
     for sym in symbolen:
-        if not mt5.symbol_select(sym, True):
-            _log(db, f"koersen {sym}", 0, "markt niet bij deze broker", log)
+        bsym = broker_naam(mt5, sym)
+        if bsym is None:
+            _log(db, f"koersen {sym}", 0, "markt niet bij deze broker (ook geen alias)", log)
             continue
         for tfn, attr in tfs.items():
             tf = getattr(mt5, attr)
@@ -111,7 +140,7 @@ def koersen(db, mt5, symbolen=SYMBOLEN, tfs=TFS, vanaf=VANAF, log=print, max_s=N
             leeg = 0
             while van < datetime.now(timezone.utc):
                 tot = min(van + timedelta(days=366 if tfn != "M5" else 92), datetime.now(timezone.utc) + timedelta(days=1))
-                r = mt5.copy_rates_range(sym, tf, van, tot)
+                r = mt5.copy_rates_range(bsym, tf, van, tot)
                 if r is not None and len(r):
                     db.executemany("INSERT OR REPLACE INTO koersen VALUES(?,?,?,?,?,?,?,?,?)",
                                    [(sym, tfn, int(x["time"]), float(x["open"]), float(x["high"]), float(x["low"]),
@@ -139,7 +168,8 @@ def kosten(db, mt5, symbolen=SYMBOLEN, log=print):
     datum = datetime.now(timezone.utc).date().isoformat()
     rijen = []
     for sym in symbolen:
-        i = mt5.symbol_info(sym)
+        bsym = broker_naam(mt5, sym)
+        i = mt5.symbol_info(bsym) if bsym else None
         if i is None:
             continue
         rijen.append((sym, datum, float(getattr(i, "spread", 0) or 0), float(getattr(i, "swap_long", 0) or 0),

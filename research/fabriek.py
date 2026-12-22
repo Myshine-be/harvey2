@@ -105,6 +105,15 @@ def regels(df, ind):
             for sl in (2.0, 3.0):
                 add(f"rsi{p}_{filt}_sl{sl:g}_h5", s, sl=sl, hold=5)
                 add(f"rsi{p}_{filt}_sl{sl:g}_ma5", s, x=x, sl=sl, hold=10)
+    # 22-12-2026: Connors RSI(2) exact zoals gepubliceerd en getest (research/rsi2_indexen.py, GESLAAGD op 2013-2026):
+    # long als RSI(2) < 5 en slot > 200-daags SMA; uit als slot > 5-daags SMA. Alleen long. Verre noodstop 4 ATR.
+    d = c.diff()
+    up = d.clip(lower=0).ewm(alpha=1 / 2, adjust=False).mean()
+    dn = (-d.clip(upper=0)).ewm(alpha=1 / 2, adjust=False).mean()
+    rsi2 = (100 - 100 / (1 + up / dn.replace(0, np.nan))).values
+    sma200, sma5 = c.rolling(200).mean().values, c.rolling(5).mean().values
+    s = np.where((rsi2 < 5) & (c.values > sma200), 1, 0)
+    add("connors_rsi2_sl4_ma5", s, x=(c.values > sma5).astype(np.int8), sl=4.0, hold=60)
     m20, sd20 = c.rolling(20).mean(), c.rolling(20).std()
     base = np.where(c < m20 - 2 * sd20, 1, np.where(c > m20 + 2 * sd20, -1, 0))
     for filt in ("geen", "adx"):

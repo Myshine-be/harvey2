@@ -1,5 +1,5 @@
 {
- "build": "71f49ee8e9",
+ "build": "e357fd8bdb",
  "files": {
   "KLUIS_VULLEN.bat": "561113aa89abe129a739b3883d2ddccea6232d676eb22cbd7d3e7c6e627e1b3d",
   "START_HARVEY.bat": "5b4b4d570e0fbbfb7cb86151509c57e75945201d54de4777f91d75a4eb82c4dd",
@@ -15,12 +15,12 @@
   "instance_harvey1.txt": "d326232843f0ea4612ff671d7ded96681f4ebd9a30e141de5bb599218ab14fea",
   "instance_schaduw.txt": "fc705ba33752565cac05a292eac816a5ceb2f0a24a7b57e09e8dd881ff180dbc",
   "instance_zelf.txt": "c6b227994e944754f781f4835c30e224c19177d603107380640bc428f0ba3b22",
-  "kluis.py": "cb1ea48f7c6099e57b982358854145b93a2938483f2e3e55dab1c0e64bd65ff4",
+  "kluis.py": "a52d7e53cadcd13019b082a25a75218f6825409707da58fa40822d72798aa979",
   "nieuws.py": "96e83f85adaa1e6d33ccd5d5effecb47ff85be87484c25f577765b51dc7519db",
   "notify.py": "86fff461bb02d620deea6e1f33e8a8955278a899792415dd2eebd6713671ac06",
-  "research/fabriek.py": "ba109cd07501e38e79dd23cd41c5d529579fb8cbb613cc3392cc76ed51e4c124",
+  "research/fabriek.py": "ad5c6dde19e3cd53b269fce64b8255784337467e36431fa0944b9144293d177e",
   "research/toernooi.py": "5a789eb3be1256d3448c7aec057bb40c652c807c2034e28a0e82c0de14f956bc",
-  "schaduw.py": "8fe598d5c396414dcadb090c4343b24d570849ed5e3b973382a7034f6c44bfe8",
+  "schaduw.py": "23cb54524264e43123194d0b2dcdd2b9acd80abbc7feba4ac526a1ec5dd03e04",
   "tijdmachine.py": "876becaa74ab4a91c677545638c5227950f6248e5a6fc090874868c35de5ad40",
   "zelf.py": "318a7ed2d92e2ddcc3cc0beac2fdbbfac72961a2ea79a8840651a90b072e141b"
  }
