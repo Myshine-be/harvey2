@@ -1,16 +1,17 @@
 {
- "build": "e357fd8bdb",
+ "build": "8cebb07542",
  "files": {
   "KLUIS_VULLEN.bat": "561113aa89abe129a739b3883d2ddccea6232d676eb22cbd7d3e7c6e627e1b3d",
-  "START_HARVEY.bat": "5b4b4d570e0fbbfb7cb86151509c57e75945201d54de4777f91d75a4eb82c4dd",
+  "START_HARVEY.bat": "1be73979d263e63f90a6404efde1eadf436706f8fd07cb3319b42146c61b5d92",
   "START_HARVEY_BEIDE.bat": "1fb84c4aecf9a4e5ffc5c240145fceba112a5442e85c74bc72d97e1e3226d6b2",
   "START_HARVEY_ZELF.bat": "37c99518dc82b8962431f785cb240b05008ae1ccb856d48410dfea711b1cb74b",
   "START_KOPIEERBOT.bat": "aa772d6c96a65143efa65e8f76d7acd5357befe7f087febb0b3233e64d705a65",
   "audit_goldfx.py": "fdf567b1d67c5ce4bfede3c2bc243ac86b7f4514bc171f93f8905602ff2520d4",
   "audit_signals.py": "99fb1ec0d9735856a5ae8a3ef5ec1a27aeec406aa9423c724ca5069e02b262e6",
   "be_varianten.py": "10c0ff61801376f98d671913c0a8e95ed12387455d27e3532def035b47a0b66c",
-  "bewijs.py": "f67595b6bca2a026e6ea15578d9f90a4609cd9f55671f0d645433fbe35871425",
-  "copier.py": "3726b7ed01bd4e8b17ba318cee02d4b03ed1c5d2ad1ea6d7942f8a765fb119bd",
+  "bewijs.py": "b79f4f5c8ac44adf6e2b871cde208f44c566af4d457fdcb1e90fa3f3fa117b72",
+  "copier.py": "2dfb2d6b72d41028c15667c07ef3da719ea1f0bd9dd481c0d88912c0b9430c4d",
+  "dag.py": "00b8ccdafbd76ac4498dd2684601d650be7e9d389a0db3af9be045b738089c83",
   "instance_goldfx.txt": "b520692ad85e4fc28be75ddaf070cae02dcfe136e918a262d8d24d7551c69c34",
   "instance_harvey1.txt": "d326232843f0ea4612ff671d7ded96681f4ebd9a30e141de5bb599218ab14fea",
   "instance_schaduw.txt": "fc705ba33752565cac05a292eac816a5ceb2f0a24a7b57e09e8dd881ff180dbc",
@@ -18,9 +19,9 @@
   "kluis.py": "a52d7e53cadcd13019b082a25a75218f6825409707da58fa40822d72798aa979",
   "nieuws.py": "96e83f85adaa1e6d33ccd5d5effecb47ff85be87484c25f577765b51dc7519db",
   "notify.py": "86fff461bb02d620deea6e1f33e8a8955278a899792415dd2eebd6713671ac06",
-  "research/fabriek.py": "ad5c6dde19e3cd53b269fce64b8255784337467e36431fa0944b9144293d177e",
+  "research/fabriek.py": "a5732a9760cacb4a60564ab5052045e8ddcce24e8139c13e62d9dbe8c2071531",
   "research/toernooi.py": "5a789eb3be1256d3448c7aec057bb40c652c807c2034e28a0e82c0de14f956bc",
-  "schaduw.py": "23cb54524264e43123194d0b2dcdd2b9acd80abbc7feba4ac526a1ec5dd03e04",
+  "schaduw.py": "8e576b4c8834b378c2c9eeb10670cc3e5fe36801c4299e596a026a9262e7dec6",
   "tijdmachine.py": "876becaa74ab4a91c677545638c5227950f6248e5a6fc090874868c35de5ad40",
   "zelf.py": "318a7ed2d92e2ddcc3cc0beac2fdbbfac72961a2ea79a8840651a90b072e141b"
  }
