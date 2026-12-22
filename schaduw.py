@@ -28,10 +28,10 @@ import pandas as pd
 MARKTEN_D1 = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "EURJPY", "GBPJPY", "AUDJPY",
               "EURGBP", "EURCHF", "USDMXN", "USDNOK", "USDSEK", "USDZAR", "XAUUSD", "XAGUSD", "WTI", "SP500", "DAX", "DOW"]
 MARKTEN_H1 = ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY"]
-BROKER = {"SP500": "US500", "DAX": "DE40", "DOW": "US30"}   # naam bij MetaQuotes-Demo (symbols.json)
+BROKER = {"SP500": "US500", "DAX": "DE40", "DOW": "US30", "NASDAQ": "USTEC", "FTSE": "UK100"}   # naam bij MetaQuotes-Demo (symbols.json)
 BARS_D1, BARS_H1 = 1500, 3000
 MIN_N, MIN_T = 30, 2.5
-AUTO_TRADE = True     # 20-12-2026: kandidaten traden zelf op demo, zonder Mo's ja
+AUTO_TRADE = False    # 22-12-2026: Mo — Harvey is een DAGHANDELAAR (dag.py); de forward test meet alleen nog (leerdata)
 MAX_ACTIEF = 6        # max aantal regels die tegelijk echt traden (22-12: 3 vooraf bewezen + 3 kandidaten)
 RISICO = 0.005        # 0,5% van de equity per trade
 MAX_POS = 10          # max open posities van de schaduw samen

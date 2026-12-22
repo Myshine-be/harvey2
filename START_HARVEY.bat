@@ -1,8 +1,8 @@
 @echo off
 cd /d "%~dp0"
-title Harvey - forward test van alle strategieen (demo)
-echo Harvey start de forward test: alle strategieen live op forex, goud, zilver, olie en indexen. Bewezen regels trade hij zelf (demo).
-echo MT5 moet open zijn en ingelogd. Laat dit venster open. Stoppen: Ctrl+C.
+title Harvey - daghandelaar (demo)
+echo Harvey de DAGHANDELAAR: elk uur scant hij forex, goud, zilver, olie en indexen en opent de beste daytrades met SL en TP.
+echo Om 21:00 gaat alles dicht en krijg je het dagrapport op Telegram. MT5 moet open zijn. Laat dit venster open. Stoppen: Ctrl+C.
 echo.
 python copier.py schaduw
 echo.

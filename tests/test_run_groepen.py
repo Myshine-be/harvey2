@@ -59,4 +59,15 @@ telethon.TelegramClient = orig_client
 ok(f"zelf-modus draait door ({r})", r == "draait")
 ok("zelf-modus: geen Telegram-login gestart", not gestart)
 ok("zelf-modus: startmelding met strategie en build", any(t.startswith("[ZELF] 🤖 Harvey ZELF gestart") and "Flexx-zones H1" in t for t in SENT))
+# 22-12-2026: START_HARVEY.bat (modus schaduw) = de DAGHANDELAAR: start zonder Telegram-login en meldt zich
+shutil.copy(os.path.join(REPO, "instance_schaduw.txt"), T)
+SENT.clear(); gestart.clear()
+telethon.TelegramClient = GeenClient
+sys.argv = ["copier.py", "schaduw"]
+r = asyncio.run(kort())
+telethon.TelegramClient = orig_client
+ok(f"daghandelaar draait door ({r})", r == "draait")
+ok("daghandelaar: geen Telegram-login gestart", not gestart)
+ok("daghandelaar: startmelding (DAGHANDELAAR, 21:00 dicht, /dag)",
+   any("Harvey DAGHANDELAAR gestart" in t and "21:00" in t and "/dag" in t for t in SENT))
 print("ALLES OK")

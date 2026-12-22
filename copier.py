@@ -736,6 +736,8 @@ class Copier:
                       ("📰 Nieuwskalender: " + ("niet bereikbaar" if (NIEUWS and NIEUWS.fout) else "geen zwaar nieuws gepland")),
                       f"🔖 Build {BUILD}"]
             return "\n".join(lines)
+        if word == "/dag":
+            return DAG.rapport() if DAG else "📈 De daghandelaar draait niet (start Harvey met START_HARVEY.bat)."
         if word == "/schaduw":
             return SCHADUW.rapport() if SCHADUW else "🔭 De forward test draait niet (start Harvey met START_HARVEY.bat)."
         if word == "/versie":
@@ -815,6 +817,7 @@ class Copier:
                 "/hervat — weer kopiëren\n"
                 "/sluitalles — alle open trades nu sluiten (vraagt bevestiging)\n"
                 "/versie — welke build draait er (bewijs)\n"
+                "/dag — daghandelaar: trades van vandaag en open posities\n"
                 "/schaduw — klassement van de forward test (alle strategieën, alle markten)\n"
                 "/help — dit overzicht")
 
@@ -901,17 +904,24 @@ def controles(cp, mt5, notify, state, nu=None):
 
 
 class SchaduwEngine(Copier):
-    """Profiel modus=schaduw: Harvey's forward test (schaduw.py). Bewezen kandidaten trade hij zelf (alleen demo)."""
+    """Profiel modus=schaduw: Harvey de DAGHANDELAAR (dag.py, 22-12-2026) + de forward test op de achtergrond als
+    leerdata (schaduw.py). Alleen demo."""
 
     def __init__(self, mt5, notify=print):
         super().__init__(mt5, notify=notify)
-        global SCHADUW
+        global SCHADUW, DAG
         from schaduw import Schaduw
         SCHADUW = self.schaduw = Schaduw(mt5, notify, HERE, log=log.info, magic=MAGIC, filling=self._filling)
+        from dag import Dag
+        DAG = self.dag = Dag(self.schaduw, log=log.info)
         self.last_msg = time.time()
 
     def tick(self):
         super().tick()
+        try:
+            self.dag.tick()               # 22-12-2026: hoofdtaak — daghandelaar
+        except Exception as e:  # noqa: BLE001
+            log.warning(f"daghandelaar: {type(e).__name__}: {e}")
         self.schaduw.tick()
         if any(self.schaduw.laatst.values()):
             self.last_msg = time.time()
@@ -932,6 +942,7 @@ class SchaduwEngine(Copier):
 
 
 SCHADUW = None
+DAG = None   # 22-12-2026: daghandelaar (dag.py)
 
 
 def maak_copiers(mt5, names, Notifier):
@@ -997,13 +1008,14 @@ async def run():
     for it in zelf_items:
         with profiel(it["s"]):
             if MODUS == "schaduw":
-                from schaduw import MARKTEN_D1, MARKTEN_H1
-                log.info(f"Harvey SCHADUW gestart: forward test op {len(MARKTEN_D1)} markten (dag) + "
-                         f"{len(MARKTEN_H1)} (uur). Bewezen kandidaten trade hij zelf (demo).")
-                it["notify"](f"🔭 Harvey forward test gestart\nAlle strategieën live op {len(MARKTEN_D1)} markten "
-                             f"(forex, goud, zilver, olie, indexen).\nBewijst een regel zich live (>= 30 trades, t >= 2,5), "
-                             f"dan trade Harvey hem ZELF op demo.\nElke zondag het klassement; "
-                             f"/schaduw voor de stand.\nBuild {BUILD}")
+                import dag as DG
+                log.info(f"Harvey DAGHANDELAAR gestart: {len(DG.MARKTEN)} markten, elk uur scannen, "
+                         f"max {DG.MAX_OPEN} open / {DG.MAX_PER_DAG} per dag, plat om {DG.DAG_EINDE}:00 server.")
+                it["notify"](f"📈 Harvey DAGHANDELAAR gestart (demo)\nElk uur scant hij {len(DG.MARKTEN)} markten "
+                             f"(forex, goud, zilver, olie, indexen) met al zijn strategieën en opent de beste "
+                             f"daytrades met SL en TP.\nMax {DG.MAX_OPEN} tegelijk, {DG.MAX_PER_DAG} per dag, "
+                             f"{DG.RISICO * 100:g}% risico per trade. Om 21:00 gaat alles dicht; dan krijg je het "
+                             f"dagrapport.\n/dag voor de stand.\nBuild {BUILD}")
                 continue
             from zelf import STRATEGIE
             log.info(f"Harvey ZELF gestart: strategie {STRATEGIE}, magic {MAGIC}, {LOTS_PER_PART:g} lot per trade. "

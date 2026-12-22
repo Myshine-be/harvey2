@@ -45,7 +45,7 @@ def ondergrens(m, point):
         return 0.03
     if m == "WTI":
         return 0.04
-    if m in ("SP500", "DAX", "DOW"):
+    if m in ("SP500", "DAX", "DOW", "NASDAQ", "FTSE"):
         return 1.0
     pip = 0.01 if "JPY" in m else 0.0001
     return (10 if m in EXOTISCH else 1.5) * pip
