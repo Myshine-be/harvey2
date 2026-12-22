@@ -32,10 +32,16 @@ BROKER = {"SP500": "US500", "DAX": "DE40", "DOW": "US30"}   # naam bij MetaQuote
 BARS_D1, BARS_H1 = 1500, 3000
 MIN_N, MIN_T = 30, 2.5
 AUTO_TRADE = True     # 20-12-2026: kandidaten traden zelf op demo, zonder Mo's ja
-MAX_ACTIEF = 3        # max aantal regels die tegelijk echt traden
+MAX_ACTIEF = 6        # max aantal regels die tegelijk echt traden (22-12: 3 vooraf bewezen + 3 kandidaten)
 RISICO = 0.005        # 0,5% van de equity per trade
 MAX_POS = 10          # max open posities van de schaduw samen
 DEGRADEER_T = 1.0     # live t van een actieve regel onder 1 -> stoppen
+DEGRADEER_MIN_N = 10  # 22-12-2026: pas oordelen na 10 live trades (anders stopt een verse regel meteen op t=0)
+# 22-12-2026 (Mo: "waarom trade hij niks?"): tweede, snellere bewijsweg — al sterk in de backtest (t >= 3 op alle
+# geschiedenis vóór de start) én na de start >= 10 trades met positief gemiddelde.
+SNEL_N, SNEL_BT_T = 10, 3.0
+# Vooraf bewezen op ongeziene data (research/rsi2_indexen.py: 181 trades 2013-2026, t 2,64): trade meteen op demo.
+VOORAF_BEWEZEN = [("D1", "connors_rsi2_sl4_ma5", m) for m in ("SP500", "DOW", "DAX")]
 
 
 def sim_py(o, h, l, c, spr, atr, s, x, sl, tp, hold, opp, open_out=None):
@@ -124,6 +130,16 @@ class Schaduw:
         self.actief = st.get("actief", {})           # 20-12-2026: regels die zelf traden: sleutel -> {tf, naam, markt}
         self.posities = st.get("posities", {})       # "sleutel|markt" -> {ticket, sym, dir, bar, ...}
         self.magic, self.filling = magic, filling or (lambda info: 1)
+        self.gestopt = set(st.get("gestopt", []))   # 22-12: regels die Harvey zelf stopte — niet opnieuw activeren
+        for tf, naam, mk in (VOORAF_BEWEZEN if AUTO_TRADE else []):
+            sleutel = f"{tf}:{naam}:{mk}"
+            if sleutel not in self.actief and sleutel not in self.gestopt:
+                self.actief[sleutel] = dict(tf=tf, naam=naam, markt=mk, sinds=datetime.now(timezone.utc).isoformat()[:16],
+                                            route="vooraf bewezen")
+                notify(f"🤖 Harvey trade vanaf nu ZELF (demo): {naam} op {BROKER.get(mk, mk)}\n"
+                       f"Vooraf bewezen op 2013-2026 (181 trades, t 2,64). {RISICO * 100:g}% risico per trade, "
+                       f"noodstop 4 ATR. Stopt vanzelf als hij live slecht doet (t < {DEGRADEER_T:g} na "
+                       f"{DEGRADEER_MIN_N} trades).")
         self.trades = {"D1": pd.DataFrame(), "H1": pd.DataFrame()}
         self.fout = {}
 
@@ -202,11 +218,19 @@ class Schaduw:
         t = self.trades[tf]
         return 0 if t.empty else int((t.t_in >= self.start).sum())
 
-    def _kl(self, tf):
+    def _kl(self, tf, groep=None):
         t = self.trades[tf]
         if t.empty:
             return pd.DataFrame()
-        return klassement(t, self.start, ["naam"] if tf == "D1" else ["naam", "markt"])
+        groep = groep or (["naam"] if tf == "D1" else ["naam", "markt"])
+        k = klassement(t, self.start, groep)
+        # 22-12-2026: backtest-t van dezelfde groep op alle geschiedenis vóór de start (voor de snelle bewijsweg)
+        bt = t[t.t_in < self.start]
+        if len(k) and len(bt):
+            k = k.merge(bt.groupby(groep).R.apply(tstat).rename("bt_t").reset_index(), on=groep, how="left")
+        if len(k) and "bt_t" not in k:
+            k["bt_t"] = 0.0
+        return k.sort_values(["t", "som"], ascending=False) if len(k) else k
 
     def _kandidaten(self):
         for tf in ("D1", "H1"):
@@ -214,19 +238,25 @@ class Schaduw:
             if k.empty:
                 continue
             # 20-12-2026: actieve regel live verslechterd -> stoppen (en zijn posities sluiten)
+            k_mk = self._kl(tf, ["naam", "markt"]) if tf == "D1" else k
             for sleutel, a in list(self.actief.items()):
                 if a["tf"] != tf:
                     continue
-                rij = k[(k.naam == a["naam"]) & ((k.markt == a["markt"]) if a.get("markt") else True)]
+                kk = k_mk if a.get("markt") else k
+                rij = kk[(kk.naam == a["naam"]) & ((kk.markt == a["markt"]) if a.get("markt") else True)]
+                n_nu = int(rij.n.iloc[0]) if len(rij) else 0
                 t_nu = float(rij.t.iloc[0]) if len(rij) else 0.0
-                if t_nu < DEGRADEER_T:
-                    self._stop_regel(sleutel, f"live t zakte naar {t_nu:.1f}")
-            for _, r in k[(k.n >= MIN_N) & (k.t >= MIN_T)].iterrows():
+                if n_nu >= DEGRADEER_MIN_N and t_nu < DEGRADEER_T:
+                    self._stop_regel(sleutel, f"live t zakte naar {t_nu:.1f} na {n_nu} trades")
+            streng = (k.n >= MIN_N) & (k.t >= MIN_T)
+            snel = (k.n >= SNEL_N) & (k.gem > 0) & (k.bt_t.fillna(0) >= SNEL_BT_T)
+            for _, r in k[streng | snel].iterrows():
                 sleutel = f"{tf}:{r['naam']}" + (f":{r['markt']}" if "markt" in r else "")
                 if sleutel in self.gemeld:
                     continue
                 self.gemeld.add(sleutel)
-                txt = (f"🎓 Kandidaat uit de forward test!\n{sleutel.split(':', 1)[1]}\n"
+                route = "streng" if (r.n >= MIN_N and r.t >= MIN_T) else f"snel: backtest t={r.bt_t:.1f}"
+                txt = (f"🎓 Kandidaat uit de forward test ({route})!\n{sleutel.split(':', 1)[1]}\n"
                        f"Live sinds {self.start:%d-%m}: {int(r.n)} trades, gem {r.gem:+.2f}R, t={r.t:.1f}, "
                        f"som {r.som:+.1f}R")
                 if AUTO_TRADE and len(self.actief) < MAX_ACTIEF:
@@ -346,6 +376,7 @@ class Schaduw:
 
     def _stop_regel(self, sleutel, waarom):
         self.actief.pop(sleutel, None)
+        self.gestopt.add(sleutel)
         live = {p.ticket: p for p in (self.mt5.positions_get() or [])}
         for pk, ps in list(self.posities.items()):
             if pk.startswith(sleutel + "|"):
@@ -378,5 +409,5 @@ class Schaduw:
         tmp = self.pad + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(dict(start=self.start.isoformat(), laatst=self.laatst, gemeld=sorted(self.gemeld),
-                           week=self.week, actief=self.actief, posities=self.posities), f)
+                           week=self.week, actief=self.actief, posities=self.posities, gestopt=sorted(self.gestopt)), f)
         os.replace(tmp, self.pad)

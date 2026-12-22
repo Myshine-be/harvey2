@@ -59,7 +59,7 @@ m.symbol_info = lambda sym: types.SimpleNamespace(point=0.01, digits=5, trade_st
                                                    trade_contract_size=100.0, volume_min=0.01, volume_step=0.01)
 F = s.F
 ind_vol = S.pd.DataFrame({k: D[k] for k in ("open", "high", "low", "close")})
-for naam_deel in ("donchian", "ma", "rsi"):
+for naam_deel in ("donchian", "ma", "rsi", "connors"):
     POS.clear(); DEALS.clear()
     for f_ in ("schaduw_stand.json",):
         os.path.exists(f_) and os.remove(f_)
@@ -111,10 +111,48 @@ ok(f"beste kandidaten worden ZELF actief, zonder ja (max {S.MAX_ACTIEF})", len(b
 ok(f"max {S.MAX_POS} posities tegelijk", len(b.posities) <= S.MAX_POS)
 b.posities["test|EURUSD"] = dict(ticket=999, sym="EURUSD", dir=1, bar="x", naam="test")
 POS[999] = types.SimpleNamespace(ticket=999, type=m.ORDER_TYPE_BUY, volume=0.01, price_open=1, sl=0, tp=0, magic=1)
-eerste = next(iter(b.actief)); b.posities[eerste + "|EURUSD"] = b.posities.pop("test|EURUSD")
+eerste = next(k for k, a in b.actief.items() if a.get("route") != "vooraf bewezen")
+b.posities[eerste + "|EURUSD"] = b.posities.pop("test|EURUSD")
 S.DEGRADEER_T = 1e9   # (testdata: 22 identieke markten blazen de t op)
 b._kandidaten()
 ok("regel met slechte live t stopt en sluit zijn posities", eerste not in b.actief and 999 not in POS
    and any("stopt met regel" in x for x in meld))
 b._bewaar(); st = json.load(open("schaduw_stand.json"))
 ok("actieve regels en posities overleven een herstart", "actief" in st and "posities" in st)
+
+# ======== 22-12-2026: vooraf bewezen RSI(2) trade meteen; snelle bewijsweg; verse regel niet meteen gestopt
+import pandas as pd
+S.DEGRADEER_T = 1.0; S.MIN_N, S.MIN_T = 30, 2.5
+os.path.exists("schaduw_stand.json") and os.remove("schaduw_stand.json"); meld.clear()
+c = S.Schaduw(m, meld.append, os.getcwd(), log=lambda *_: None, start=start)
+vb = [f"D1:connors_rsi2_sl4_ma5:{mk}" for mk in ("SP500", "DOW", "DAX")]
+ok("RSI(2) op S&P, Dow en DAX meteen actief + melding", all(k in c.actief for k in vb)
+   and sum("connors_rsi2" in x for x in meld) == 3)
+r = next(x for x in c.F.regels(df_vol, c.T.indicatoren(df_vol)) if x[0] == "connors_rsi2_sl4_ma5")
+ok("RSI(2)-regel: alleen long, met noodstop", set(np.unique(r[1])) <= {0, 1} and r[3] == 4.0 and r[1].sum() > 0)
+
+def tr(naam, mk, n_bt, r_bt, n_fw, r_fw):
+    rng = np.random.default_rng(len(naam) + n_bt)
+    t0 = start - pd.Timedelta(days=n_bt + 5)
+    rij = [(naam, t0 + pd.Timedelta(days=i), r_bt + rng.normal(0, 1)) for i in range(n_bt)]
+    rij += [(naam, start + pd.Timedelta(hours=i + 1), r_fw + rng.normal(0, 0.1)) for i in range(n_fw)]
+    d = pd.DataFrame(rij, columns=["naam", "t_in", "R"]); d["markt"] = mk; d["t_uit"] = d.t_in; d["dir"] = 1
+    return d
+c.trades["H1"] = pd.concat([tr("sterk_bt", "XAUUSD", 400, 0.3, 12, 0.2),      # backtest t>>3, 12 positieve live
+                            tr("zwak_bt", "XAUUSD", 400, 0.0, 12, 0.2),       # backtest niks -> niet via snelle weg
+                            tr("te_weinig", "EURUSD", 400, 0.3, 6, 0.2)], ignore_index=True)
+c.trades["D1"] = pd.concat([tr("connors_rsi2_sl4_ma5", mk, 50, 0.3, 2, -1.0) for mk in ("SP500", "DOW", "DAX")],
+                           ignore_index=True)
+meld.clear(); c._kandidaten()
+ok("snelle weg: sterke backtest + 10 positieve live trades -> trade zelf", "H1:sterk_bt:XAUUSD" in c.actief
+   and any("snel: backtest t=" in x for x in meld))
+ok("snelle weg: zwakke backtest of te weinig live trades -> nog niet", "H1:zwak_bt:XAUUSD" not in c.actief
+   and "H1:te_weinig:EURUSD" not in c.actief)
+ok("verse RSI(2) met 2 slechte live trades: nog NIET gestopt (pas na 10)", all(k in c.actief for k in vb))
+c.trades["D1"] = pd.concat([tr("connors_rsi2_sl4_ma5", mk, 50, 0.3, 12, -0.5) for mk in ("SP500", "DOW", "DAX")],
+                           ignore_index=True)
+c._kandidaten()
+ok("RSI(2) na 12 slechte live trades: gestopt", all(k not in c.actief for k in vb))
+c._bewaar()
+c2 = S.Schaduw(m, meld.append, os.getcwd(), log=lambda *_: None)
+ok("gestopte regel komt na herstart niet terug", all(k not in c2.actief for k in vb))

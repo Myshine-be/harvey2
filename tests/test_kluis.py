@@ -23,7 +23,8 @@ def copy_rates_range(sym, tf, van, tot):
     a, b = van.timestamp(), tot.timestamp()
     return r[(r["time"] >= a) & (r["time"] < b)]
 m.copy_rates_range = copy_rates_range
-m.symbol_select = lambda s, b=True: s != "JP225"          # één markt die de broker niet heeft
+m.symbol_select = lambda s, b=True: s not in K.ALIASSEN["JP225"] and s not in ("BRENT", "XBRUSD", "BRN")  # Brent heet UKOIL
+m.symbols_get = lambda: []
 m.symbol_info = lambda s: types.SimpleNamespace(spread=12, swap_long=-6.5, swap_short=1.2, swap_mode=1, point=0.00001,
                                                  trade_contract_size=100000.0, trade_tick_value=0.86)
 
@@ -62,11 +63,12 @@ tfs = {"H1": "TIMEFRAME_H1", "D1": "TIMEFRAME_D1"}
 txt = K.bijwerken(m, pad=pad, log=lambda *_: None, haal=haal, tfs=tfs)
 db = K.verbind(pad)
 q = lambda s, *a: db.execute(s, a).fetchone()[0]
-n_mkt = len(K.SYMBOLEN) - 2
+n_mkt = len(K.SYMBOLEN) - 2   # JP225 (geen alias) en XPTUSD (geen koersen)
 ok(f"koersen: {n_mkt} markten × (D1+H1) volledig binnen", q("SELECT COUNT(DISTINCT sym) FROM koersen") == n_mkt
    and q("SELECT COUNT(*) FROM koersen WHERE sym='EURUSD' AND tf='D1'") == 4000
    and q("SELECT COUNT(*) FROM koersen WHERE sym='EURUSD' AND tf='H1'") == 20000)
 ok("markt die de broker niet heeft: gelogd, rest gaat door", q("SELECT COUNT(*) FROM logboek WHERE bron='koersen JP225'") == 1)
+ok("Brent gevonden onder brokernaam UKOIL, bewaard als BRENT", q("SELECT COUNT(*) FROM koersen WHERE sym='BRENT'") > 0)
 ok("kosten: spread en swap per markt (carry)", q("SELECT swap_long FROM kosten WHERE sym='EURUSD'") == -6.5)
 ok("rente: 7 centrale banken binnen, '.' overgeslagen", q("SELECT COUNT(DISTINCT reeks) FROM rente") == 7
    and q("SELECT COUNT(*) FROM rente WHERE reeks='USD'") == 2)
@@ -103,3 +105,18 @@ ok("na 22:00 UTC: één keer per nacht + melding", calls == [1] and meld == ["�
 K.bijwerken = lambda *a, **k: 1 / 0
 f(fake, nu=datetime(2026, 12, 22, 22, 5, tzinfo=timezone.utc))
 ok("kluis-fout legt Harvey niet stil", True)
+
+# 22-12-2026: FRED gaf op de laptop timeouts -> _haal probeert 3 keer met browser-User-Agent
+import urllib.request as UR
+pogingen = []
+class Antw(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+def urlopen(req, timeout=None):
+    pogingen.append((req.get_header("User-agent"), timeout))
+    if len(pogingen) < 3:
+        raise TimeoutError("traag")
+    return Antw(b"ok")
+UR.urlopen, K.time.sleep = urlopen, lambda s: None
+ok("FRED: 2 timeouts, derde poging lukt (browser-UA, timeout 60 s)",
+   K._haal("https://x") == b"ok" and len(pogingen) == 3 and "Mozilla" in pogingen[0][0] and pogingen[0][1] == 60)
