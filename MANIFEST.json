@@ -1,5 +1,5 @@
 {
- "build": "8cebb07542",
+ "build": "70faca0bbf",
  "files": {
   "KLUIS_VULLEN.bat": "561113aa89abe129a739b3883d2ddccea6232d676eb22cbd7d3e7c6e627e1b3d",
   "START_HARVEY.bat": "1be73979d263e63f90a6404efde1eadf436706f8fd07cb3319b42146c61b5d92",
@@ -8,10 +8,12 @@
   "START_KOPIEERBOT.bat": "aa772d6c96a65143efa65e8f76d7acd5357befe7f087febb0b3233e64d705a65",
   "audit_goldfx.py": "fdf567b1d67c5ce4bfede3c2bc243ac86b7f4514bc171f93f8905602ff2520d4",
   "audit_signals.py": "99fb1ec0d9735856a5ae8a3ef5ec1a27aeec406aa9423c724ca5069e02b262e6",
+  "auditor.py": "f85bf4a0abf389729f47a295c1fb5825625288d8a5a7192cb98e84920e2663e0",
+  "basisregels.json": "f1e1d141c4996d49f75598d4cc2e9d570bae6b055e0ee04a37e7f77cd176de55",
   "be_varianten.py": "10c0ff61801376f98d671913c0a8e95ed12387455d27e3532def035b47a0b66c",
-  "bewijs.py": "b79f4f5c8ac44adf6e2b871cde208f44c566af4d457fdcb1e90fa3f3fa117b72",
-  "copier.py": "2dfb2d6b72d41028c15667c07ef3da719ea1f0bd9dd481c0d88912c0b9430c4d",
-  "dag.py": "00b8ccdafbd76ac4498dd2684601d650be7e9d389a0db3af9be045b738089c83",
+  "bewijs.py": "7ffb60abb024a90ea4c8239db94dad73f7b3d7188ffe32630f57576176801929",
+  "copier.py": "d6e994a1b5d07162af6e6d4d4eb796a2556c0ba766200c69cdb3a4454146fdbc",
+  "dag.py": "d26acd3bc0fcae039cc6854b3c2d4cd2e09e48d59d479013dda8012652bbefb0",
   "instance_goldfx.txt": "b520692ad85e4fc28be75ddaf070cae02dcfe136e918a262d8d24d7551c69c34",
   "instance_harvey1.txt": "d326232843f0ea4612ff671d7ded96681f4ebd9a30e141de5bb599218ab14fea",
   "instance_schaduw.txt": "fc705ba33752565cac05a292eac816a5ceb2f0a24a7b57e09e8dd881ff180dbc",
@@ -23,6 +25,7 @@
   "research/toernooi.py": "5a789eb3be1256d3448c7aec057bb40c652c807c2034e28a0e82c0de14f956bc",
   "schaduw.py": "8e576b4c8834b378c2c9eeb10670cc3e5fe36801c4299e596a026a9262e7dec6",
   "tijdmachine.py": "876becaa74ab4a91c677545638c5227950f6248e5a6fc090874868c35de5ad40",
+  "wachter.py": "b46816238f8ff4d5f95e36886c1ea4d411af20478d9f1f5cef5a99113d97ffcb",
   "zelf.py": "318a7ed2d92e2ddcc3cc0beac2fdbbfac72961a2ea79a8840651a90b072e141b"
  }
 }

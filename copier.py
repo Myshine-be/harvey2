@@ -738,6 +738,8 @@ class Copier:
             return "\n".join(lines)
         if word == "/dag":
             return DAG.rapport() if DAG else "📈 De daghandelaar draait niet (start Harvey met START_HARVEY.bat)."
+        if word == "/waarom":
+            return DAG.waarom() if DAG else "🔎 De daghandelaar draait niet (start Harvey met START_HARVEY.bat)."
         if word == "/schaduw":
             return SCHADUW.rapport() if SCHADUW else "🔭 De forward test draait niet (start Harvey met START_HARVEY.bat)."
         if word == "/versie":
@@ -790,12 +792,16 @@ class Copier:
             open(PAUSE_FLAG, "w").close()
             self.paused = True
             jlog("pauze")
+            if DAG:
+                return "⏸ Pauze: Harvey opent GEEN nieuwe daytrades meer. Open trades beheert en sluit hij gewoon.\nStuur /hervat om weer te handelen."
             return "⏸ Pauze: Harvey kopieert GEEN nieuwe calls meer. Open trades worden gewoon verder beheerd.\nStuur /hervat om weer te kopiëren."
         if word == "/hervat":
             if os.path.exists(PAUSE_FLAG):
                 os.remove(PAUSE_FLAG)
             self.paused = False
             jlog("hervat")
+            if DAG:
+                return "▶️ Harvey zoekt weer daytrades vanaf de volgende uurscan."
             return "▶️ Harvey kopieert weer elke nieuwe call."
         if word == "/sluitalles":
             live = self._live()
@@ -818,6 +824,7 @@ class Copier:
                 "/sluitalles — alle open trades nu sluiten (vraagt bevestiging)\n"
                 "/versie — welke build draait er (bewijs)\n"
                 "/dag — daghandelaar: trades van vandaag en open posities\n"
+                "/waarom — waarom Harvey bij de laatste scan wel of niet handelde\n"
                 "/schaduw — klassement van de forward test (alle strategieën, alle markten)\n"
                 "/help — dit overzicht")
 
@@ -834,10 +841,12 @@ def msg_dict(m):
 def beheer_ronde(cp, mt5, notify, state={"last_err": 0, "down": False}):
     """Eén beheerronde. 26-10-2026: MT5 weg -> NIET meer stilletjes stoppen (SystemExit uit connect() doodde
     de beheertaak op 23-10), maar elke ronde opnieuw proberen, met een melding bij uitval en bij herstel."""
+    import wachter
     try:
         if mt5.account_info() is None:
             if not state["down"]:
                 log.warning("MT5-verbinding weg, opnieuw verbinden...")
+                wachter.klop("MT5-verbinding weg, opnieuw verbinden")   # hangt dit, dan slaat de wachter alarm
             mt5.shutdown()
             cp.connect()
         if state["down"]:
@@ -850,7 +859,9 @@ def beheer_ronde(cp, mt5, notify, state={"last_err": 0, "down": False}):
             log.info(f"Telegram-commando: {cmd}")
             notify(cp.handle_command(cmd))
         controles(cp, mt5, notify, state)
+        wachter.klop("ok")
     except (Exception, SystemExit) as e:
+        wachter.klop(f"fout: {type(e).__name__}")   # Harvey leeft en meldt dit hieronder zelf
         mt5_weg = isinstance(e, SystemExit) or mt5.account_info() is None
         if mt5_weg and not state["down"]:
             state["down"] = True
@@ -913,7 +924,7 @@ class SchaduwEngine(Copier):
         from schaduw import Schaduw
         SCHADUW = self.schaduw = Schaduw(mt5, notify, HERE, log=log.info, magic=MAGIC, filling=self._filling)
         from dag import Dag
-        DAG = self.dag = Dag(self.schaduw, log=log.info)
+        DAG = self.dag = Dag(self.schaduw, log=log.info, gepauzeerd=lambda: self.paused)
         self.last_msg = time.time()
 
     def tick(self):
@@ -936,6 +947,8 @@ class SchaduwEngine(Copier):
         self.kluis_dag = dag
         try:
             import kluis
+            import wachter
+            wachter.klop("kluis bijwerken", bezig_s=3600)
             self.notify(kluis.bijwerken(self.mt5, log=log.info, max_s_koersen=900))
         except Exception as e:  # noqa: BLE001 — de kluis mag Harvey nooit stilleggen
             log.warning(f"kluis bijwerken mislukt: {type(e).__name__}: {e}")
@@ -1001,6 +1014,12 @@ async def run():
     fout = NIEUWS.ververs(forceer=True)
     log.info("nieuwskalender: " + (f"NIET bereikbaar ({fout})" if fout else
                                    f"{len(NIEUWS.events)} zware USD-cijfers deze week"))
+    import wachter
+    wachter.klop("opstarten", bezig_s=600)
+    if wachter.start_wachter(MELDING_CFG):
+        log.info(f"wachter gestart: alarm op Telegram na {wachter.MAX_STIL // 60} minuten zonder teken van leven")
+    else:
+        log.warning("wachter kon niet starten: geen alarm als Harvey vastloopt")
     items = maak_copiers(mt5, names, Notifier)
     # 15-12-2026: profielen met modus=zelf hebben geen Telegram-groep (en dus geen Telegram-login) nodig
     zelf_items = [it for it in items if it["s"]["MODUS"] in ("zelf", "schaduw")]
@@ -1091,4 +1110,6 @@ if __name__ == "__main__":
     try:
         asyncio.run(run())
     except KeyboardInterrupt:
+        import wachter
+        wachter.klop("gestopt")
         print("Gestopt.")

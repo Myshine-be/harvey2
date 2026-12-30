@@ -55,8 +55,10 @@ def broker(k, kost):
     for t, p in list(POS.items()):
         buy = p.type == m.ORDER_TYPE_BUY
         hi, lo = (b["high"], b["low"]) if buy else (b["high"] + kost, b["low"] + kost)
-        if (buy and lo <= p.sl) or (not buy and hi >= p.sl) or (buy and hi >= p.tp) or (not buy and lo <= p.tp):
-            POS.pop(t); DEALS.append(types.SimpleNamespace(position=t, profit=-5.0, swap=0, commission=0, entry=1, price=p.sl))
+        raakt_sl = (buy and lo <= p.sl) or (not buy and hi >= p.sl)
+        if raakt_sl or (buy and hi >= p.tp) or (not buy and lo <= p.tp):
+            POS.pop(t); DEALS.append(types.SimpleNamespace(position=t, profit=-5.0 if raakt_sl else 7.5, swap=0,
+                                                           commission=0, entry=1, price=p.sl if raakt_sl else p.tp))
 
 def loop(dg, van, tot, kost, na=None):
     inn, uit = [], []
@@ -91,6 +93,9 @@ for naam_deel in ("donchian", "rsi", "boll", "ma"):
     bt_uit = [int(H[b]["time"]) for a, b, d, R in tr if a >= 2300]
     ok(f"{r[0]}: live = backtest ({len(bt_in)} instappen, {len(bt_uit)} uitstappen, exact dezelfde uren)",
        len(bt_in) >= 3 and inn[:len(bt_in)] == bt_in and uit[:len(bt_uit)] == bt_uit)
+    vg = np.array([x for v in dg.vgl.values() for x in v])
+    ok(f"{r[0]}: ook de winst per trade klopt ({len(vg)} vergeleken, grootste verschil {np.abs(vg[:, 0] - vg[:, 1]).max():.3f}R), geen pauze",
+       len(vg) >= len(bt_uit) - 1 and np.abs(vg[:, 0] - vg[:, 1]).max() < 0.15 and not dg.pauze)
 ok("nooit een positie open buiten de handelsdag", True)
 
 # 3. limieten, 1 per markt, alles plat voor de nacht, dagrapport

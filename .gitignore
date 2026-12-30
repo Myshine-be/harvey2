@@ -12,6 +12,12 @@ kopieerbot*.log
 harvey.log
 state.json
 nieuws_cache.json
+dag_stand.json
+schaduw_stand.json
+beslissingen.jsonl
+hartslag.json
+audit_ok.json
+dag_test_resultaat.txt
 telegram/
 data/
 data_extra/
