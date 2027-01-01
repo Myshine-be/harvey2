@@ -1,6 +1,6 @@
 # Harvey Lab, fase 3: waarom levert een goede voorspelling geen winst op?
 
-1 januari 2027. Bedragen in basispunten (bp): 1 bp is 0,01%, ongeveer $0,43 op goud van $4.300. Alles is gesimuleerd. Er zijn geen orders geplaatst.
+1 januari 2027. Bedragen in basispunten (bp): 1 bp is 0,01%, ongeveer $0,36 op goud van $3.570. Alles is gesimuleerd. Er zijn geen orders geplaatst.
 
 ## Uitkomst
 
