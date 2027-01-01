@@ -135,6 +135,8 @@ def hoofd():
     if not mt5.initialize(): raise SystemExit(f"MT5 niet bereikbaar: {mt5.last_error()} — open MetaTrader 5 en probeer opnieuw.")
     try: from notify import Notifier; meld = Notifier(listen=False)
     except Exception as e: meld = lambda t: None; log(f"geen Telegram: {e}")
+    oud = time.time() - (lees(db, "hartslag") or 0)
+    if oud < 90: raise SystemExit(f"Harvey Lab draait al in een ander venster (laatste teken {oud:.0f} s geleden). Net gesloten? Wacht anderhalve minuut en start opnieuw.")
     p = os.path.join(HERE, "modellen_v1.json")
     if not V.versies(db) and lees(db, "drempels"):
         ids = [i for i, rs in db.execute("SELECT id, resultaat FROM hypothese WHERE bron='lab' AND status='INCONCLUSIVE'") for q in [json.loads(rs)] if q.get("eind") and q["n"] >= 100]; v = V.bevries(db, "v1", ids, dict(modellen=json.load(open(p)) if os.path.exists(p) else None)); log(f"Versie v1 bevroren: {len(v['ideeen'])} ideeën, modellen: {bool(v.get('modellen'))}")
