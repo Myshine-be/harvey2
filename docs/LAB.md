@@ -34,7 +34,7 @@ Periode: 2015 tot oktober 2026, goud, EURUSD en GBPUSD; nieuws tot maart 2023.
 - Zilver en USDJPY zijn nu ook op het handboek getest: 99 toetsen, 0 geslaagd. Het handboek staat daarmee op 250 toetsen.
 - 1.500 eigen ideeën op vijf markten: 1.241 met genoeg trades, daarvan 147, 66 en 24 positief na elke volgende periode. 0 gevalideerd.
 - Het alarm voor grote bewegingen scoort ook op vijf markten 0,74, met 91% loos alarm.
-- **Gerekende kosten tegen echte kosten.** De broker gaf deze week een spread van 0,35 pip op EURUSD, 0,54 op GBPUSD, $0,28 op goud en $0,006 op zilver. Ik rekende voor valuta ongeveer het dubbele en voor zilver het vijfvoudige. Opnieuw gerekend met de lage kosten slaagt nog steeds geen enkele handboekregel. Kerstweek is rustig; de gemiddelde spread ligt waarschijnlijk hoger.
+- **Gerekende kosten tegen echte kosten.** De broker gaf deze week een spread van 0,35 pip op EURUSD, 0,54 op GBPUSD, $0,28 op goud en $0,006 op zilver. Ik rekende voor valuta ongeveer het dubbele en voor zilver het vijfvoudige. Opnieuw gerekend met de lage kosten slaagt nog steeds geen enkele handboekregel. Correctie (fase 2): de gemiddelde spread bleek in de zomer en herfst juist lager; zie FASE2.md.
 
 ## Naspelen
 
