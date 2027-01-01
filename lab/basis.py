@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS papier(kans TEXT, boek TEXT, plan TEXT, sym TEXT, hyp
 CREATE TABLE IF NOT EXISTS dag(dag TEXT PRIMARY KEY, start REAL, eind REAL, geblokkeerd TEXT);
 CREATE TABLE IF NOT EXISTS ontdekking(t TEXT, soort TEXT, tekst TEXT, gegevens TEXT);
 CREATE TABLE IF NOT EXISTS spreadhist(sym TEXT, t INTEGER, gem REAL, mediaan REAL, hoogste REAL, tikken INTEGER, PRIMARY KEY(sym, t));
+CREATE TABLE IF NOT EXISTS voorspelling(versie TEXT, t INTEGER, sym TEXT, h INTEGER, p_groot REAL, p_spec REAL, p_vol REAL, p_op REAL, p_neer REAL, basiskans REAL, p_nws REAL, sterk INTEGER, alarm INTEGER, meer TEXT, dag TEXT, groot INTEGER, op INTEGER, neer INTEGER, w_op REAL, w_neer REAL, w_ret REAL, PRIMARY KEY(versie, t, sym, h));
 CREATE TABLE IF NOT EXISTS toestand(sleutel TEXT PRIMARY KEY, waarde TEXT);
 """
 def verbind(pad=None):

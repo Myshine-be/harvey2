@@ -23,7 +23,7 @@ def sessie(t):
     return "Londen + New York" if a and b else "Londen" if a else "New York" if b and d.hour < 20 else "buiten de hoofduren" if d.hour >= 20 or d.hour < 6 else "Europese voorbeurs"
 
 class Scanner:
-    def __init__(s, m, db, log=print, haal=kluis._haal): s.m, s.db, s.log, s.haal = m, db, log, haal; s.naam = {}; s.koers = {}; s.minuut = {}; s.sp = {}; s.k_t = s.f_t = 0.; s.kal = None
+    def __init__(s, m, db, log=print, haal=kluis._haal): s.m, s.db, s.log, s.haal = m, db, log, haal; s.naam = {}; s.koers = {}; s.minuut = {}; s.sp = {}; s.k_t = s.f_t = 0.; s.kal = None; s.kosten = lees(db, "kostenmodel")
     def start(s):
         for n, al in {**{x: [x] for x in HANDEL}, **EXTRA}.items():
             s.naam[n] = next((a for a in al if s.m.symbol_info(a) is not None and s.m.symbol_select(a, True)), None)
@@ -44,10 +44,15 @@ class Scanner:
         d = dxy(s.koers)
         if d and int(nu // 60) != s.minuut.get("DXY"): s.minuut["DXY"] = int(nu // 60); s.db.execute("INSERT INTO koers VALUES(?,?,?,?,?)", (min(s.koers[x][0] for x in ("EURUSD", "USDJPY", "GBPUSD", "USDCAD", "USDSEK", "USDCHF")), nu, "DXY", d, d))
         return nieuw
-    def spread_normaal(s, n): x = s.sp.get(n); return float(np.median(x)) if x and len(x) >= 30 else H.KOST.get(n)
+    def spread_normaal(s, n, t=None):
+        """Wat nu normaal is volgens de echte spreadhistorie (sessie en weekdag); anders de laatste uren; anders de vaste aanname."""
+        if t and s.kosten:
+            import uitvoering; v = uitvoering.verwachte_spread(s.kosten, n, t)
+            if v: return v
+        x = s.sp.get(n); return float(np.median(x)) if x and len(x) >= 30 else H.KOST.get(n)
     def candles(s, n, T):
-        """M5-candles die op tijdstip T gesloten waren, ~31 handelsdagen, als handboek-Markt."""
-        r = s.m.copy_rates_from_pos(s.naam[n], s.m.TIMEFRAME_M5, 0, 9000)
+        """M5-candles die op tijdstip T gesloten waren, ~48 handelsdagen, als handboek-Markt."""
+        r = s.m.copy_rates_from_pos(s.naam[n], s.m.TIMEFRAME_M5, 0, 14000)
         if r is None or len(r) < 3000: return None
         d = pd.DataFrame({k: r[k] for k in ("open", "high", "low", "close")}); d["vol"] = r["tick_volume"]; d["spread"] = r["spread"]; t = np.array([naar_utc(x) for x in r["time"]]).astype("int64"); d.index = pd.to_datetime(t, unit="s", utc=True)
         return H.Markt(n, d[t + 300 <= T])
@@ -76,10 +81,10 @@ class Scanner:
         for n, mk in markten.items():
             F = O.kenmerken(mk, list(markten.values()))
             if not len(F) or F.index[-1] != T: continue
-            f = {k: None if not np.isfinite(v) else round(float(v), 4) for k, v in F.iloc[-1].items()}; rng = mk.rl[-1] > 0; vol = F.vol.values; vp = float(np.nanmean(vol[-1920:] <= vol[-1])) if np.isfinite(vol[-1]) else None; sn = s.spread_normaal(n); sp = s.koers[n][2] - s.koers[n][1] if n in s.koers else None
+            f = {k: None if not np.isfinite(v) else round(float(v), 4) for k, v in F.iloc[-1].items()}; rng = mk.rl[-1] > 0; vol = F.vol.values; vp = float(np.nanmean(vol[-1920:] <= vol[-1])) if np.isfinite(vol[-1]) else None; sn = s.spread_normaal(n, T); sp = s.koers[n][2] - s.koers[n][1] if n in s.koers else None
             re = dict(richting="range" if rng else {1: "op", -1: "neer"}.get(int(mk.tr[-1]), "onbekend"), volatiliteit=None if vp is None else "hoog" if vp > .9 else "laag" if vp < .1 else "normaal", vol_percentiel=vp,
                       liquiditeit="laag" if (f["volume"] is not None and f["volume"] < .3) or (sp and sn and sp > 2 * sn) else "normaal")
-            uit[n] = dict(kenmerken=f, regime=re, sessie=sessie(T), spread=sp if sp is not None else H.KOST[n], kalender=s.kal, atr=float(H.atr14(mk.h, mk.l, mk.c)[-1])); s.db.execute("INSERT OR REPLACE INTO scan VALUES(?,?,?,?,?)", (T, n, json.dumps(f), json.dumps(re), uit[n]["sessie"]))
+            uit[n] = dict(kenmerken=f, regime=re, sessie=sessie(T), spread=sp if sp is not None else H.KOST[n], spread_verwacht=sn, kalender=s.kal, atr=float(H.atr14(mk.h, mk.l, mk.c)[-1])); s.db.execute("INSERT OR REPLACE INTO scan VALUES(?,?,?,?,?)", (T, n, json.dumps(f), json.dumps(re), uit[n]["sessie"]))
         return uit
     def historische_spreads(s, dagen=5, nu=None):
         """Echte bied/laat-historie uit de ticks van de broker, per 5 minuten samengevat."""

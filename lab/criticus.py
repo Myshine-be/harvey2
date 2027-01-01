@@ -15,7 +15,7 @@ def beoordeel(k, hyp, ctx, recent):
     if kost > .1: w.append(f"kosten {100 * kost:.0f}% van het risico")
     u.append(("Waarom kan deze trade mislukken?", OK, "; ".join(w) or "stop geraakt vóór het doel, geen bijzondere extra risico's gezien"))
     u.append(("Is het signaal statistisch onderbouwd?", *((OK, "gevalideerd") if st == VALIDATED else (OK, "onbewezen: mag alleen oefenen met virtueel geld") if st == INCONCLUSIVE else (BLOK, f"{st}: {hyp['reden']}"))))
-    u.append(("Zijn de kosten te hoog?", BLOK if kost > .25 else OK, f"{100 * kost:.0f}% van het risico (grens 25%)"))
+    u.append(("Zijn de kosten te hoog?", BLOK if kost > .25 else OK, f"{100 * kost:.0f}% van het risico (grens 25%)" + (f"; spread is {ctx['spread'] / ctx['spread_verwacht']:.1f}x normaal op dit uur" if ctx.get("spread_verwacht") else "")))
     o = []
     if ctx["sessie"] == "buiten de hoofduren": o.append("buiten de hoofduren")
     if ctx["regime"].get("liquiditeit") == "laag": o.append("lage liquiditeit")
