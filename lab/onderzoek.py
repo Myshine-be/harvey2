@@ -167,6 +167,7 @@ def voorlopers(bank, nieuws=None, zaad=3):
         y = C.groot.values; v = C[k].values.astype(float); a, b = v[y], v[~y]; ok = np.isfinite(a).sum() > 50
         tab.append(dict(kenmerk=k, voor_grote=float(np.nanmean(a)) if ok else None, controle=float(np.nanmean(b)) if ok else None, auc=auc(v, y) if ok else None))
     md = D[KM := ["abs5", "abs15", "abs30", "abs60", "vol", "compressie", "volume", "abs_usd15"]].clip(upper=D[KM].quantile(.995), axis=1); tr = (per == 0).values; md = md.fillna(md[tr].median()); mu, sd = md[tr].mean(), md[tr].std(); Z = ((md - mu) / sd).values
+    if tr.sum() < 5000 or D.groot.values[tr].sum() < 50: return dict(tabel=tab, model=None, richting=None, n=0, reden="te weinig historie vóór 2022")
     w = logit(Z[tr], D.groot.values[tr].astype(float)); sc = Z @ w[1:]; gr = np.quantile(sc[tr], .9); uit = {}
     for p, n in enumerate(("ontwikkeling", "validatie", "eindtest")):
         q = (per == p).values; h = q & (sc > gr); y = D.groot.values; uit[n] = dict(momenten=int(q.sum()), grote=int(y[q].sum()), basis=float(y[q].mean()), auc=auc(sc[q], y[q]), kans_bij_alarm=float(y[h].mean()), loos_alarm=float(1 - y[h].mean()))

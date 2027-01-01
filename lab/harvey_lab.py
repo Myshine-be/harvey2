@@ -113,7 +113,9 @@ def doe_onderzoek():
     mist = [x for x in M if not db.execute("SELECT 1 FROM hypothese WHERE bron='handboek' AND status<>? AND spec LIKE ?", (DATA_MISSING, f'%"markt": "{x}"%')).fetchone()]
     if mist: print("handboek testen op", mist); H.main(bron, os.path.join(HERE, "handboek_uit")); print("handboektoetsen toegevoegd:", Reg.laad_handboek(db, os.path.join(HERE, "handboek_uit", "handboek_resultaat.json")))
     zet(db, "drempels", {x: {f"{k}|{w}": (None if not np.isfinite(v) else float(v)) for (k, w), v in y["nu"].items()} for x, y in b.X.items()}); zet(db, "onderzoek_tot", b.tot); print("status:", {s: sum(r["status"] == s for *_, r in R) for s in (REJECTED, INCONCLUSIVE)}); print("oordeel op papertrades:", Rap.herbeoordeel(db))
-    if datetime.now().weekday() == 5 or not db.execute("SELECT 1 FROM ontdekking WHERE soort='voorlopers'").fetchone(): v = O.voorlopers(b); db.execute("INSERT INTO ontdekking VALUES(?,?,?,?)", (nu_iso(), "voorlopers", "Wat ging vooraf aan grote bewegingen", json.dumps(v))); db.commit()
+    if datetime.now().weekday() == 5 or not db.execute("SELECT 1 FROM ontdekking WHERE soort='voorlopers'").fetchone():
+        try: v = O.voorlopers(b); db.execute("INSERT INTO ontdekking VALUES(?,?,?,?)", (nu_iso(), "voorlopers", "Wat ging vooraf aan grote bewegingen", json.dumps(v))); db.commit()
+        except Exception as e: print(f"voorlopers mislukt: {type(e).__name__}: {e}")
     zet(db, "onderzoek_klaar", time.time()); print(nu_iso(), "onderzoek klaar")
 def hoofd():
     import logging, MetaTrader5 as mt5
