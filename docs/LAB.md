@@ -9,7 +9,7 @@ Harvey Lab is een apart programma (`START_LAB.bat`) met een eigen database. Het 
 | Onderdeel | Wat het doet | Bewijs |
 |---|---|---|
 | Register | 180 eerdere resultaten en alle nieuwe ideeën, met REJECTED, INCONCLUSIVE, DATA_MISSING of VALIDATED. Een verworpen idee komt pas terug na 90 dagen nieuwe koersen | test |
-| Scanner | koersen en spreads per minuut, elk kwartier trend, volatiliteit, liquiditeit, sessie en 13 kenmerken, met bron- en ontvangsttijd | naspelen; live nog te bevestigen |
+| Scanner | koersen en spreads per minuut, elk kwartier trend, volatiliteit, liquiditeit, sessie en 13 kenmerken, met bron- en ontvangsttijd | naspelen; op de laptop verbonden met MT5, prijzen en bronnen komen binnen. Een kwartierscan op een open markt volgt maandag 4 januari |
 | Onderzoek | bedenkt ideeën, toetst ze voortschrijdend, bouwt voort op wat bijna werkte | 2.000 ideeën getest |
 | Criticus | de 9 gevraagde controles; één "nee" of een ontbrekend verplicht gegeven blokkeert | 13 blokkades getest |
 | Papertrading | bied/laat, spread, slippage, commissie, vertraging, stop, doel, meelopende stop, halve winstneming, gemiste orders | test |
@@ -29,6 +29,13 @@ VALIDATED kan alleen met minstens 30 papertrades van na het oordeel en een 95%-i
 
 Periode: 2015 tot oktober 2026, goud, EURUSD en GBPUSD; nieuws tot maart 2023.
 
+## Eerste onderzoek op de laptop (1 januari, met de kluis)
+
+- Zilver en USDJPY zijn nu ook op het handboek getest: 99 toetsen, 0 geslaagd. Het handboek staat daarmee op 250 toetsen.
+- 1.500 eigen ideeën op vijf markten: 1.241 met genoeg trades, daarvan 147, 66 en 24 positief na elke volgende periode. 0 gevalideerd.
+- Het alarm voor grote bewegingen scoort ook op vijf markten 0,74, met 91% loos alarm.
+- **Gerekende kosten tegen echte kosten.** De broker gaf deze week een spread van 0,35 pip op EURUSD, 0,54 op GBPUSD, $0,28 op goud en $0,006 op zilver. Ik rekende voor valuta ongeveer het dubbele en voor zilver het vijfvoudige. Opnieuw gerekend met de lage kosten slaagt nog steeds geen enkele handboekregel. Kerstweek is rustig; de gemiddelde spread ligt waarschijnlijk hoger.
+
 ## Naspelen
 
 Vier weken (14 september tot 9 oktober 2026) door dezelfde code als live: 2.080 kansen, 0 orders naar de broker. Afgewezen ideeën uit het register verloren gemiddeld 0,32R per trade na kosten. De 89 geaccepteerde papertrades stonden op +€50,70. **Dat is geen bewijs van winst:** die ideeën zijn gekozen met kennis van deze periode.
@@ -47,10 +54,10 @@ Vier weken (14 september tot 9 oktober 2026) door dezelfde code als live: 2.080 
 
 | Gegeven | Stand |
 |---|---|
-| Zilver en USDJPY | nog niet onderzocht; het lab doet dat op de laptop met de kluis |
-| DXY | berekend met de officiële formule uit zes koersen, werkt alleen als de broker alle zes heeft |
-| US02Y, US10Y, reële rente, VIX | dagcijfers van FRED; live alleen als de broker ze aanbiedt |
+| Brent | niet bij deze broker; WTI wel |
+| DXY | werkt: berekend met de officiële formule uit zes koersen. De broker heeft ook USDX |
+| US02Y, US10Y, reële rente, VIX | werken als dagcijfer (FRED, één à twee dagen vertraagd); live niet bij deze broker |
 | Echt beursvolume en orderboekdiepte | niet beschikbaar; aantal koerswijzigingen als vervanger |
 | Historische verwachtingen na maart 2023 | ontbreekt; het lab bewaart ze vanaf nu zelf |
-| Historische bied/laat | alleen wat de broker aan ticks bewaart |
+| Historische bied/laat | werkt vanaf 27 december 2026, elke nacht aangevuld |
 | Onafhankelijke toekomstperiode | begint zodra het lab live draait |
