@@ -36,3 +36,11 @@ __pycache__/
 !*.example.txt
 # --- 21-12-2026: Datakluis (groot, per computer) ---
 kluis/
+# --- 01-01-2027: Harvey Lab (lokale database, logboek, rapporten) ---
+lab/lab.db*
+lab/*.log
+lab/rapporten/
+lab/NOODSTOP
+handboek_uit/
+lab/handboek_uit/
+handboek_uitslag.txt
