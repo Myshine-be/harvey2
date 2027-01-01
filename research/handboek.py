@@ -76,7 +76,7 @@ def laad(bron, m):
         if not os.path.exists(p): return None
         d = pd.read_csv(p, parse_dates=["time"]).set_index("time").rename(columns={"tick_volume": "vol"})
     d.index = (d.index - pd.Timedelta("7h")).tz_localize("America/New_York", ambiguous="NaT", nonexistent="NaT").tz_convert("UTC")
-    d = d[d.index.notna()][["open", "high", "low", "close", "vol"]].loc["2015-01-05":]
+    d = d[d.index.notna()][["open", "high", "low", "close", "vol"] + (["spread"] if "spread" in d else [])].loc["2015-01-05":]
     return d[~d.index.duplicated()].sort_index()
 def bouw(d, tf): return d.resample(tf).agg(dict(open="first", high="max", low="min", close="last", vol="sum")).dropna()
 ep = lambda ix: ix.as_unit("s").asi8
@@ -112,7 +112,7 @@ class Markt:
         return [("pdh", s.ph[i]), ("pdl", s.pl[i]), ("pwh", s.wh[i]), ("pwl", s.wl[i]), ("ah", s.ah[i]), ("al", s.al[i]), (f"r{x:.4f}", x), (f"r{x + r:.4f}", x + r)]
 
 # ------------------------------------------------------------------ strategieën: geven (signaaltijd, richting, stop, doel of None, label)
-def signalen(s, usd=None):
+def signalen(s, usd=None, vanaf=1500):
     """Alles in één gang langs de M15-candles; elke regel gebruikt alleen candles t/m i (gesloten om t+15 min)."""
     S = {k: [] for k in ("S01 trendvervolg", "S02 steun/weerstand", "S04 S01 + dollarfilter", "S05 S02 alleen in range", "S05 A07 alleen met trend", "A07 London breakout",
                          "A08 Aziatische range", "A09 breakout + retest", "A10 trend pullback", "A11 mean reversion", "A12 sweep zelfde candle", "A12 sweep binnen 2 candles",
@@ -123,7 +123,7 @@ def signalen(s, usd=None):
         sl = (k, sl)
         if sl in gezien or not 6 <= s.uur[i] + .25 < 19: return
         gezien.add(sl); S[k].append((s.t[i] + 900, r, stop, doel, lab))
-    for i in range(1500, len(c)):
+    for i in range(vanaf, len(c)):
         b = s.b[i]
         if not b > 0: continue
         if s.dag[i] != dg: dg, gezien, wacht, zones, obs = s.dag[i], set(), [], [], []
