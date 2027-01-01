@@ -141,3 +141,9 @@ Werkwijze: regels vooraf vastleggen, kosten mee, walk-forward of kluis. **Bijna 
 - Hergebruikte scripts achter `if __name__ == "__main__"`.
 - Op afstand herstarten: `open_application("Terminal")` opent een nieuw PowerShell-venster als het bot-venster geminimaliseerd is.
 - Niets wijzigen aan een draaiende Harvey zonder expliciete vraag van Mo.
+
+## Harvey Lab fase 3 (1 januari 2027)
+Volledig verslag: `docs/FASE3.md`. Kort: beweging is voorspelbaar, richting niet genoeg (48,8% gehaald, 54,6% nodig). Geen voordeel na kosten gevonden. De winst van Ridge komt van vijf dagen.
+- Code in `fase3/`, los van het lab. **Labbestanden van v1 en de bestanden onder `CODE` in `fase3/toekomst.py` niet wijzigen**: dan vervalt de toekomsttest. `tests/test_fase3.py` bewaakt dat.
+- v3 (drie hypothesen) beoordelen: `F3TMP=<lege map> python fase3/toekomst.py <map met nieuwe M5> <kalender.csv>`. Zonder lege map leest het de oude tabel.
+- Ticks van de broker verversen op de laptop: `FASE3_TIKKEN.bat`.

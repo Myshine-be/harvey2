@@ -40,6 +40,13 @@ Werkwijze: de regels worden vooraf vastgelegd en kosten tellen altijd mee. Er wo
 | 32 | 01-01-2027 | **Nieuwsverrassing** t.o.v. de verwachting, instap 5 min erna | 10 Amerikaanse cijfers 2015–maart 2023 | eerste 5 min duidelijk (r 0,34–0,42); uur erna bruto rond nul, netto −1,8 tot −6,9 bp | gezakt |
 | 33 | 01-01-2027 | **Fase 2: modelvergelijking** grote bewegingen (LR, HMM, RF, XGBoost, LightGBM, CatBoost, NN; specialist tegen gezamenlijk) | vijf markten M15 2019–2026, voortschrijdend | gezamenlijk XGBoost wint: PR-AUC 0,174 / 0,188 / 0,225 (gokken 0,02); nieuwskalender + strenge drempel: precisie 33% i.p.v. 8–9% | bruikbaar als voorspelling, live bevroren in v1 |
 | 34 | 01-01-2027 | **Richting verhandelen** bij alarm (1,5x waarschijnlijker kant, 30 min) en rendementsmodellen 30/60/120 min | idem | richting 0,55–0,59 als er een grote beweging komt; proef −1,9 / −2,0 bp na echte kosten; 12 rendementsvarianten, geen enkele in drie periodes positief | gezakt |
+| 35 | 01-01-2027 | **Extra richtingsinformatie**: versnelling, aantal koerswijzigingen, slotplek, scheve beweeglijkheid, andere markten, valutasterkte, samenhang, nieuws | vijf markten M5 2019–2026; eis: AUC-winst > 0 (95%) in ontwikkeling en validatie | 0 van 9 groepen haalt de eis | gezakt |
+| 36 | 01-01-2027 | **Koerswijzigingen uit ticks** (op/neer, bied en laat apart). Geen orderstroom | 183–187 dagen vanaf april 2026 | AUC 0,566 tegen 0,559, verschil niet van nul te onderscheiden | onbeslist, te kort |
+| 37 | 01-01-2027 | **Uitbraak naar beide kanten** na een streng alarm | M5 2019–2026 | netto +0,18 / −0,71 bp | gezakt |
+| 38 | 01-01-2027 | **5 minuten wachten** na het alarm en **zeven uitgangen** | idem | nergens positief in beide periodes | gezakt |
+| 39 | 01-01-2027 | **Eerste nieuwsreactie volgen** na 5, 15 of 30 min | 3.800 momenten tot maart 2023 | bruto −1,6 tot +0,7 bp | gezakt |
+| 40 | 01-01-2027 | **Extra model voor gemiste bewegingen** | idem | beter in validatie en eindtest, niet in ontwikkeling; 6–12 loze alarmen per goede | niet toegevoegd |
+| 41 | 01-01-2027 | **Ridge bij alarm** (A), alleen goud en zilver (B), mee met laatste 30 min (C) | alleen data vanaf 4 januari 2027, `fase3/hypothesen_v3.json` | nog geen | bevroren als v3 |
 
 **Tel:** 26 ideeën (+ 239 strategieën in het toernooi). Geen enkele eigen strategie haalde de kluis; de Tijdmachine haalde haar vooraf-criterium op de (te mooie) groepsgeschiedenis en moet zich nu live bewijzen. Ter vergelijking: de bouwer van "Thanos AI" testte 687 ideeën en hield er ±3% over. Bij ons ligt dat percentage tot nu toe op 0. Dat is normaal, en het is precies waarom we blijven testen in plaats van te gokken.
 

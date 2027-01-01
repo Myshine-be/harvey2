@@ -1,0 +1,12 @@
+{
+ "versie": "v3",
+ "bevroren": "2027-01-01",
+ "start": "2027-01-04T00:00:00Z",
+ "codehash": "bc2027e7d107d9ce",
+ "hypothesen": [
+  "A_ridge_bij_alarm",
+  "B_alleen_goud_zilver",
+  "C_mee_met_laatste_30min"
+ ],
+ "herkomst": "B en C zijn achteraf gevonden in fase 3 en tellen dus alleen op nieuwe data"
+}
