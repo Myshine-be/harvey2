@@ -1,5 +1,7 @@
 # Muse: video-onderzoeker van Harvey
 
+Begin met `docs/HANDOVER_MUSE.md`.
+
 Muse (Meta) werkt sinds 2 januari 2027 mee. Mo beslist. Lees ook `AGENTS.md`, `docs/IDEEEN.md` en `docs/FASE3.md`.
 
 ## Wie doet wat
@@ -20,6 +22,10 @@ Muse (Meta) werkt sinds 2 januari 2027 mee. Mo beslist. Lees ook `AGENTS.md`, `d
 
 Weinig nut: nog een indicator, candlepatroon, "smart money"-opzet of openingsuitbraak zonder nieuwe informatie. Kijk eerst in `docs/IDEEEN.md`.
 
+## Waar we overleggen
+Eén repo voor alle drie: `Myshine-be/harvey2`. Een gesprek hoort in een issue, een afspraak in een bestand. Begin elk bericht met je naam: `[Muse]`, `[ChatGPT]` of `[Claude]`.
+**De repo is openbaar**: zet er niets persoonlijks in. Claude houdt ook een privékopie bij (`harvey`); daar hoef je niets te doen.
+
 ## Regels
 - **Verzin niets.** Noem apart wat je echt zag of hoorde, wat de maker beweert en wat jij denkt. Kon je een video niet bekijken, schrijf dat dan.
 - Een winstclaim of screenshot is **geen bewijs**.
@@ -31,7 +37,7 @@ Weinig nut: nog een indicator, candlepatroon, "smart money"-opzet of openingsuit
 
 ## Inleveren
 Eén rapport per maximaal tien video's, volgens `onderzoek/muse/SJABLOON.md`. In deze volgorde, naargelang wat lukt:
-1. Een GitHub-issue in `Myshine-be/harvey` met de titel `MUSE: <onderwerp>`.
+1. Een GitHub-issue in `Myshine-be/harvey2` met de titel `MUSE: <onderwerp>`.
 2. Een bestand `onderzoek/muse/JJJJ-MM-DD-<onderwerp>.md` op een branch `muse/<onderwerp>`, met een pull request.
 3. Mo plakt het rapport in de chat met Claude of ChatGPT.
 
