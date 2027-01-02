@@ -47,6 +47,7 @@ Werkwijze: de regels worden vooraf vastgelegd en kosten tellen altijd mee. Er wo
 | 39 | 01-01-2027 | **Eerste nieuwsreactie volgen** na 5, 15 of 30 min | 3.800 momenten tot maart 2023 | bruto −1,6 tot +0,7 bp | gezakt |
 | 40 | 01-01-2027 | **Extra model voor gemiste bewegingen** | idem | beter in validatie en eindtest, niet in ontwikkeling; 6–12 loze alarmen per goede | niet toegevoegd |
 | 41 | 01-01-2027 | **Ridge bij alarm** (A), alleen goud en zilver (B), mee met laatste 30 min (C) | alleen data vanaf 4 januari 2027, `fase3/hypothesen_v3.json` | nog geen | bevroren als v3 |
+| 42 | 02-01-2027 | **Weekendsprong terug** bij EURUSD, GBPUSD, USDJPY: sprong ≥ 25 bp op zondagavond, tegen de sprong in, instap na 5, 30 of 60 min, 4 uur vasthouden. Gevonden bij het beantwoorden van een vraag, dus achteraf | M5 2015–2026; kosten = ruimste geregistreerde spread rond instap × 1,5 + 0,6 bp; geslaagd = netto > 0 in ontwikkeling en validatie met t ≥ 2 samen | 91 weekends, netto −3,7 / −6,2 / −4,6 bp bij instap na 5 / 30 / 60 min (ontwikkeling en validatie allebei negatief). Het terugveren was vooral de brede spread bij de opening | gezakt |
 
 **Tel:** 26 ideeën (+ 239 strategieën in het toernooi). Geen enkele eigen strategie haalde de kluis; de Tijdmachine haalde haar vooraf-criterium op de (te mooie) groepsgeschiedenis en moet zich nu live bewijzen. Ter vergelijking: de bouwer van "Thanos AI" testte 687 ideeën en hield er ±3% over. Bij ons ligt dat percentage tot nu toe op 0. Dat is normaal, en het is precies waarom we blijven testen in plaats van te gokken.
 
